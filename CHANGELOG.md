@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.3.2] - 2026-12-16
+
 ### Přidáno
 - **Dotykové ovládání a responzivní UI pro mobily (`src/ui/TouchControls.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`, `src/ui/InventoryUI.ts`, `src/ui/I18n.ts`, `src/style.css`, `index.html`, `foundry/render.mjs`)**:
   - Přidán automatický dotykový režim (`pointer: coarse` / první dotyk) bez blokování na Pointer Locku.
