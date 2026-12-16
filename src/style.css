@@ -522,20 +522,14 @@ input {
   --paper: #efe5cc;
   --red: #ca3625;
   display: block;
-  background: var(--paper);
-  color: var(--ink);
+  background:
+    linear-gradient(90deg, #081427eb, #101c30a8 28%, transparent 65%),
+    linear-gradient(0deg, #071421bb, transparent 19% 78%, #061328a8);
+  color: var(--paper);
   padding: 3vh 3vw;
   overflow: auto;
 }
-.title::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.13;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' d='M0 0h165v165H0z'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
+
 .frame {
   height: 100%;
   min-height: 388px;
@@ -574,12 +568,7 @@ input {
 .frameBottom {
   border-top: 2px solid;
 }
-.print {
-  position: absolute;
-  inset: 8% 0 6% 37%;
-  background: url("/sever-print.svg") right bottom / contain no-repeat;
-  z-index: -1;
-}
+
 .titleContent {
   display: flex;
   flex-direction: column;
@@ -596,7 +585,7 @@ input {
 }
 .title h1 em {
   display: block;
-  color: var(--red);
+  color: #ff6448;
   font-size: 1.94em;
   letter-spacing: -0.12em;
   margin-left: -0.043em;
@@ -610,7 +599,7 @@ input {
 .menuList button {
   padding: 1.6vh 0.4vw;
   background: var(--paper);
-  color: inherit;
+  color: var(--ink);
   border: 0;
   font: 800 clamp(11px, 0.94vw, 18px) Arial;
   letter-spacing: 0.035em;
@@ -651,11 +640,6 @@ input {
   margin: 1vh 1vw 0 0;
 }
 @media (max-aspect-ratio: 6/5) {
-  .print {
-    left: 10%;
-    bottom: 21%;
-    background-position: right center;
-  }
   .title h1 {
     font-size: 13vw;
   }
@@ -667,7 +651,7 @@ input {
     padding: 3vh 0;
   }
   .titleContent > small {
-    background: var(--paper);
+    background: var(--ink);
   }
 }
 .home {
