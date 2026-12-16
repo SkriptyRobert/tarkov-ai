@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] - 2026-12-16
+
 ### Přidáno
 - **Nová role/model pro strážné (`public/assets/models/characters/guard_tactical.glb`, `src/world/AssetManager.ts`, `src/gameplay/EnemyAI.ts`)**: Přidán samostatný taktický model `guard_tactical` (`1.86 m`) pro strážné (`Strážný`) s balistickou helmou 6B47, NVG montáží, brýlemi, sluchátky, nosičem plátů a stehenním pouzdrem.
 

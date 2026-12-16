@@ -12,14 +12,16 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 2. **`dev` — integrační a lokální testovací větev**:
    - Na `dev` běží lokální dev server (`npm run dev` / `http://127.0.0.1:5174/`), kde uživatel hru průběžně testuje.
    - Díky tomu se rozpracované a otestované opravy skládají k sobě a při dalším úkolu nikdy „nezmizí“ ze hry.
-3. **Krátké pracovní větve pro jednotlivé úkoly**:
-   - Každý nový úkol vychází z aktuálního `dev` (ne z `main`):
+3. **Krátké pracovní větve pro jednotlivé úkoly (vždy se všemi předchozími změnami)**:
+   - **Každá nová větev nebo úprava musí obsahovat všechny předchozí změny.**
+   - Nový úkol proto **vždy** vychází z aktuálního `dev` (který nese celý základ z `main` i všechny předchozí rozpracované úpravy), **nikdy** ze staršího `main` bez změn z `dev`:
      ```powershell
      git checkout dev
      git pull --ff-only origin dev
      git checkout -b <typ>/<kratky-popis>
      ```
-   - Po dokončení a rychlém ověření se pracovní větev sloučí do `dev` (`git checkout dev && git merge --no-ff <větev>`) a pushne na `origin/dev`, aby uživatel viděl novou úpravu ihned ve hře spolu se všemi předchozími.
+   - Pokud existuje jiná rozpracovaná pracovní větev, která ještě nebyla sloučená do `dev`, nejdřív se začlení do `dev` (nebo z ní nová větev rovnou vyjde), aby v nové větvi nikdy nechyběla žádná předchozí úprava.
+   - Po dokončení a rychlém ověření se pracovní větev sloučí zpět do `dev` (`git checkout dev && git merge --no-ff <větev>`), pushne na `origin/dev` a stará jednorázová větev se smaže (`git branch -d <větev>`). Tím má `dev` vždy nejnovější stav a každá další větev plynule navazuje.
    - Konvence názvů větví:
      - `feat/<název>` — nová herní mechanika, zbraň, model, UI
      - `ai/<název>` — chování, navigace a taktika AI scavů / bossů
