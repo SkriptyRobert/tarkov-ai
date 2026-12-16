@@ -682,6 +682,33 @@ input {
 .task {
   color: #ffcb78;
 }
+#jobs.ready,
+.claimBtn {
+  border-color: #6ce89c;
+  color: #9effc4;
+}
+.jobRow {
+  margin: 10px 0;
+}
+.jobRow button {
+  margin: 4px 0;
+}
+.jobBadge {
+  font-size: 11px;
+  color: #ffcb78;
+  margin-left: 8px;
+}
+.jobBadge.ready {
+  color: #82ffc5;
+}
+.options select {
+  margin-left: auto;
+  background: #141c20;
+  color: #f0ece1;
+  border: 1px solid #ffffff38;
+  padding: 4px 8px;
+  font: inherit;
+}
 .task {
   margin-top: 12px;
   border-top: 1px solid #ffffff44;

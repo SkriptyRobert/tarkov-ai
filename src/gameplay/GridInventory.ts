@@ -1,4 +1,5 @@
 import { arsenal } from "./Arsenal";
+import { currentLang } from "../ui/I18n";
 export type Item = { name: string; x: number; y: number; r: boolean };
 export const guns = arsenal.map((a) => a.name);
 export const catalog: Record<string, number> = {
@@ -93,6 +94,29 @@ export const ammoTypes = [
   "5.45×39 BP",
 ];
 export function label(n: string) {
+  if (currentLang === "en") {
+    const enMap: Record<string, string> = {
+      Tourniquet: "Tourniquet",
+      Painkillers: "Painkillers",
+      Frag: "Frag Grenade",
+      Watch: "Gold Watch",
+      "Office key": "Office Key",
+      NVG: "Night Vision",
+      Roubly: "Roubles ₽",
+      Dolary: "Dollars $",
+      AP: "AP",
+      "Kurýrní kufr": "Courier Case",
+      Šrouby: "Bolts",
+      Svíčka: "Spark Plug",
+      Kanystr: "Fuel Can",
+      Konzerva: "Tushonka",
+    };
+    return (
+      enMap[n] ||
+      n
+        .replace("Extended", "Extended Mag")
+    );
+  }
   const localized: Record<string, string> = {
     Tourniquet: "Škrtidlo",
     Painkillers: "Analgin",

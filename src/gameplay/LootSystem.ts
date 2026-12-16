@@ -2,6 +2,7 @@ import { resetJobs } from "./Contracts";
 import { save } from "./GameState";
 import { put, Item } from "./GridInventory";
 import { targets, Target, unlock } from "../world/Interactables";
+import { tr } from "../ui/I18n";
 
 import { collect, clearDrops } from "./Discard";
 let original: string[][];
@@ -21,10 +22,10 @@ export function resetLoot() {
 export function loot(a: Target) {
   if (a === targets[0]) {
     if (!save.bag.some((i) => i.name === "Office key"))
-      return "Potřebuješ klíč od kanceláře";
+      return tr("needOfficeKey");
     unlock(true);
     a.used = true;
-    return "Kancelář odemčena";
+    return tr("officeUnlocked");
   }
   return "";
 }

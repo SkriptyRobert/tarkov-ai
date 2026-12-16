@@ -1,6 +1,8 @@
 import { main, hud, closeActions } from "./InventoryUI";
-import { settings, bindSettings, help } from "./Settings";
+import { settings, bindSettings, helpHtml, prefs } from "./Settings";
 import { save, persist } from "../gameplay/GameState";
+import { setLanguage, tr } from "./I18n";
+
 export function titleScreen(
   start: () => void,
   resize: (high: boolean) => void,
@@ -9,18 +11,19 @@ export function titleScreen(
   hud.innerHTML = "";
   main.className = "title";
   function screen(tab = "") {
-    main.innerHTML = `<div class="frame"><div class="station"><span></span> KARSK &nbsp; / &nbsp; CELNÍ AREÁL</div>
+    main.innerHTML = `<div class="frame"><div class="station"><span></span> ${tr("stationBanner")}</div>
  <div class="titleContent">
- <small>SLÉVÁRNA &nbsp; // &nbsp; SEKTOR 04</small>
+ <small>${tr("sectorTag")}</small>
  <h1>SEVER <em>17</em></h1>
  ${
    !tab
-     ? `<div class="menuList"><button id="enter">HRÁT <span>ÚKRYT &nbsp; ↗</span></button>
- <button id="options">NASTAVENÍ <span>02</span></button>
- <button id="controls">OVLÁDÁNÍ <span>03</span></button></div>`
-     : `<div class="sub"><h2>${tab === "options" ? "Nastavení" : "Ovládání"}</h2>${tab === "options" ? settings() + '<button id="graphics">Grafika · ' + (save.high ? "Vysoká" : "Střední") + "</button>" : help}<button id="back">← Hlavní menu</button></div>`
+     ? `<div class="menuList"><button id="enter">${tr("play")} <span>${tr("hideoutTag")}</span></button>
+ <button id="options">${tr("settingsBtn")} <span>02</span></button>
+ <button id="controls">${tr("controlsBtn")} <span>03</span></button>
+ <button id="langToggle">${tr("language")} <span>${prefs.lang.toUpperCase()}</span></button></div>`
+     : `<div class="sub"><h2>${tab === "options" ? tr("settingsTitle") : tr("controlsTitle")}</h2>${tab === "options" ? settings() + '<button id="graphics">' + tr("graphics") + " · " + (save.high ? tr("high") : tr("medium")) + "</button>" : helpHtml()}<button id="back">${tr("backMain")}</button></div>`
  }
- </div><div class="frameBottom">HLAVNÍ MENU <span>04 &nbsp; / &nbsp; NAKLÁDACÍ DVŮR</span></div></div>`;
+ </div><div class="frameBottom">${tr("mainMenuFoot")}</div></div>`;
     const bind = (id: string, fn: () => void) => {
       const b = document.getElementById(id);
       if (b) b.onclick = fn;
@@ -29,8 +32,14 @@ export function titleScreen(
     bind("back", () => screen());
     bind("options", () => screen("options"));
     bind("controls", () => screen("controls"));
+    bind("langToggle", () => {
+      prefs.lang = prefs.lang === "cs" ? "en" : "cs";
+      setLanguage(prefs.lang);
+      localStorage.severControls = JSON.stringify(prefs);
+      screen();
+    });
     if (tab === "options") {
-      bindSettings();
+      bindSettings(() => screen(tab));
       bind("graphics", () => {
         save.high = !save.high;
         persist();

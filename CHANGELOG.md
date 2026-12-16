@@ -7,6 +7,18 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Přidáno
+- **Odevzdávání zakázek v menu (`src/gameplay/Contracts.ts`, `src/gameplay/GameState.ts`, `src/ui/HideoutUI.ts`, `src/main.ts`)**:
+  - Po evakuaci s kurýrním kufrem v běžné hře se zakázka označí jako splněná (`save.readyJobs`) a lze ji odevzdat přímo v menu Úkrytu (zvýrazněné tlačítko `Zakázky`, rychlé tlačítko v patičce i v modálu `Zakázky`, včetně rozpoznání kufru uloženého ve skladu/batohu).
+- **Lokalizace Čeština / English (`src/ui/I18n.ts`, `src/ui/Settings.ts`, `src/ui/MainMenu.ts`, UI moduly)**:
+  - Přidán přepínač jazyka `CZ / EN` do hlavního menu i do nastavení (`Nastavení / Settings` v úkrytu i v pauze během raidu), ukládaný v `localStorage.severControls`.
+  - Přeloženo hlavní menu, úkryt, obchodník, inventář, mapa, nastavení, nápověda, hlášky a taktický HUD.
+
+### Vylepšeno
+- **HUD a informace v menu (`src/ui/TacticalHUD.ts`, `src/ui/Settings.ts`, `src/ui/HideoutUI.ts`)**:
+  - Do tipů na HUD i vedle ukazatele munice přidán návod a počet granátů (`H · Granát ×N` / `H · Frag ×N`) spolu s `R · Přebít`, `B · Režim` a `C · Dřep`.
+  - Zpřehledněno ovládání a postup plnění i odevzdávání zakázek v nápovědě a v dialogu zakázek.
+
 ---
 
 ## [0.2.0] - 2026-12-16

@@ -11,6 +11,7 @@ import {
   put,
 } from "../gameplay/GridInventory";
 import { save, persist } from "../gameplay/GameState";
+import { tr } from "./I18n";
 export function icon(n: string) {
   const thumb = thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
@@ -26,7 +27,7 @@ export const main = document.querySelector("main")!,
 export function grid(bag: boolean, container?: Item[]) {
   let g = container ?? (bag ? save.bag : save.stash),
     n = bag || container ? 6 : 10;
-  return `<h3>${container ? "OBSAH" : bag ? "BATOH" : "SKLAD"} <small>${bag ? weight(g).toFixed(1) + " / 30 KG" : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, weight(g) / 0.3) + "%;background:" + (weight(g) > 21 ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${n}">${g
+  return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? weight(g).toFixed(1) + " / 30 KG" : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, weight(g) / 0.3) + "%;background:" + (weight(g) > 21 ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${n}">${g
     .map((a, i) => {
       let [w, h] = size(a);
       return `<div data-item="${i}" title="${label(a.name)} • ₽${Math.floor(catalog[a.name] * 0.6)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : catalog[a.name] >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${label(a.name)}</span></div>`;
@@ -59,18 +60,18 @@ function actions(
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
     (!raid && g === save.bag && guns.slice(1).includes(a.name)
-      ? '<button id="equipMain">Nastavit jako hlavní</button>'
+      ? `<button id="equipMain">${tr("setPrimary")}</button>`
       : "") +
     (raid
       ? ""
       : "<button id=transfer>" +
-        (g === save.stash ? "Přidat do batohu" : "Vrátit do skladu") +
+        (g === save.stash ? tr("toBag") : tr("toStash")) +
         "</button>") +
     "<button id=removeItem>" +
     (raid
-      ? "Vyhodit na zem"
-      : "Prodat za ₽ " + Math.floor(catalog[a.name] * 0.6)) +
-    "</button><button id=cancel>Zavřít</button>";
+      ? tr("dropGround")
+      : tr("sellFor") + " " + Math.floor(catalog[a.name] * 0.6)) +
+    `</button><button id=cancel>${tr("close")}</button>`;
   document.body.append(panel);
   panel.onclick = (e) => {
     let k = (e.target as HTMLElement).id;
@@ -90,7 +91,7 @@ function actions(
           a.name,
         )
       ) {
-        panel.querySelector("#transfer")!.textContent = "Není místo";
+        panel.querySelector("#transfer")!.textContent = tr("noSpace");
         return;
       }
     } else if (k !== "removeItem") return;
