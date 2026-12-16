@@ -7,6 +7,9 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Opraveno
+- Z průchodu uprostřed haly zmizel rozvaděč včetně mřížky, kolize a zapečeného stínu.
+
 ### Vylepšeno
 - Hlavní menu opět ukazuje živý deštivý dvůr. Zachováno rozložení tlačítek a typografie Sever 17.
 - Zvukové efekty střelby mají více vrstev, proměnlivý dozvuk podle prostředí a útlum vysokých frekvencí na dálku. Kroky střídají čtyři varianty podle povrchu, hlasitost se mění při sprintu a přikrčení.
@@ -91,9 +94,3 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
   - Realistická akustika kroků (sprint, chůze, přikrčení, přetížení) a odstupňovaná reakce na vzdálenou střelbu.
   - Reakce na nefatální zásah, upozornění okolních spojenců při pádu kolegy, zásobník a přebíjení v krytu, vykukování (`PEEK`), týmové obcházení (`FLANK`) a prohledávání poslední známé pozice (`SEARCH`).
 - **Hitboxy (`src/gameplay/Ballistics.ts`)**: Přizpůsobení výšky zásahu a headshot prahu při přikrčení AI v krytu.
-
-
-
-
-
-
