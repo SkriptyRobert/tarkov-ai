@@ -86,6 +86,7 @@ function title() {
   p.set(-1.6, 0, 31.9);
   camera.position.set(-1.6, 1.62, 31.9);
   camera.rotation.set(0.13, -0.1, 0, "YXZ");
+  U.wet.value = 1;
   U.nv.value = U.hurt.value = U.torch.value = 0;
   titleScreen(() => {
     mode = "home";
@@ -448,3 +449,5 @@ if (qa)
       return renderer.getContext().getError();
     },
   });
+
+

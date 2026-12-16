@@ -12,7 +12,6 @@ export function titleScreen(
   main.className = "title";
   function screen(tab = "") {
     main.innerHTML = `<div class="frame ${tab ? "reading" : ""}"><div class="station"><span aria-hidden="true">◢ ◢ ◢</span> ${tr("stationBanner")}<b>SU — 017</b></div>
- <div class="print" aria-hidden="true"></div>
  <div class="titleContent">
  <small>${tr("sectorTag")}</small>
  <h1>SEVER<em>17</em></h1>
@@ -51,3 +50,5 @@ export function titleScreen(
   }
   screen();
 }
+
+
