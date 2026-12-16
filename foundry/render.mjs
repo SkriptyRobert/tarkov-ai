@@ -205,7 +205,12 @@ let shadowAge = 1,
 export function resize(high = true) {
   quality = high;
   shadowAge = mirrorAge = 1;
-  const ratio = Math.min(window.devicePixelRatio, 2);
+  const maxRatio = window.matchMedia("(pointer: coarse)").matches
+    ? high
+      ? 1.25
+      : 1
+    : 2;
+  const ratio = Math.min(window.devicePixelRatio, maxRatio);
   renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth, innerHeight, true);
   composer.setPixelRatio(ratio);

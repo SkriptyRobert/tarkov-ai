@@ -820,3 +820,335 @@ input {
 nav button {
   font-size: clamp(10px, 0.8vw, 15px);
 }
+
+.grid,
+.item,
+canvas {
+  touch-action: none;
+}
+
+#touch {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+#touch.visible {
+  display: block;
+}
+.tcLook {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 58%;
+  height: 100%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tcJoyArea {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 66%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tcJoyBase {
+  position: absolute;
+  left: max(76px, calc(env(safe-area-inset-left) + 72px));
+  bottom: max(74px, calc(env(safe-area-inset-bottom) + 70px));
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: 2px dashed #ece9d94f;
+  background: #0a101455;
+  transform: translate(-50%, 50%);
+  pointer-events: none;
+}
+.tcJoyBase.active {
+  border-style: solid;
+  border-color: #ece9d988;
+  transform: translate(-50%, -50%);
+}
+.tcJoyBase.sprint {
+  border-color: var(--gold);
+  box-shadow: 0 0 14px #ffb64b55;
+}
+.tcJoyKnob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ece9d9b8;
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 12px #0009;
+  transform: translate(-50%, -50%);
+}
+.tcSprint {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 10px monospace;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  opacity: 0.45;
+  white-space: nowrap;
+}
+.tcJoyBase.sprint .tcSprint {
+  opacity: 1;
+}
+
+.tcTopBar {
+  position: absolute;
+  top: max(42px, calc(env(safe-area-inset-top) + 34px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 3;
+}
+.tcPill,
+.tcBtn {
+  border: 1px solid #81989a77;
+  background: #0d161ab8;
+  color: #ece9d9;
+  font: 700 12px monospace;
+  padding: 6px 9px;
+  border-radius: 8px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tcPill.on,
+.tcBtn.on,
+.tcInteract.on {
+  background: #38433fe6;
+  border-color: #ffc058;
+  color: #ffc058;
+}
+.tcHeal.warn {
+  border-color: #ff6959;
+  color: #ff9c90;
+  background: #421717cc;
+}
+
+.tcInteract {
+  position: absolute;
+  left: 50%;
+  bottom: max(54px, calc(env(safe-area-inset-bottom) + 50px));
+  transform: translateX(-50%);
+  display: none;
+  min-width: 168px;
+  max-width: 62vw;
+  padding: 10px 16px;
+  border: 2px solid var(--gold);
+  border-radius: 6px;
+  background: #101a1ee8;
+  color: #ffd082;
+  font: 700 12px monospace;
+  pointer-events: auto;
+  overflow: hidden;
+  z-index: 3;
+  touch-action: none;
+}
+.tcInteract.visible {
+  display: block;
+}
+.tcInteractBar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 4px;
+  background: #7dffb0;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.tcActions {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: 196px;
+  height: 186px;
+  pointer-events: none;
+  z-index: 3;
+}
+.tcFire {
+  position: absolute;
+  right: 4px;
+  bottom: 6px;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: #ce3927cc;
+  color: #fff;
+  font: 700 13px Arial;
+  letter-spacing: 0.06em;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tcFire.on {
+  background: #f04b36;
+  transform: scale(0.95);
+}
+.tcBtn {
+  position: absolute;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.tcAim {
+  right: 92px;
+  bottom: 14px;
+  width: 56px;
+  height: 56px;
+  font-size: 11px;
+}
+.tcReload {
+  right: 10px;
+  bottom: 94px;
+  width: 48px;
+  height: 48px;
+}
+.tcCrouch {
+  right: 68px;
+  bottom: 84px;
+  width: 48px;
+  height: 48px;
+}
+.tcJump {
+  right: 126px;
+  bottom: 82px;
+  width: 44px;
+  height: 44px;
+}
+.tcFrag {
+  right: 66px;
+  bottom: 142px;
+  width: 56px;
+  height: 34px;
+  border-radius: 17px;
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+}
+.tcFrag.empty {
+  opacity: 0.45;
+}
+
+body.touch aside .tips {
+  display: none;
+}
+body.touch aside .compass {
+  top: max(6px, env(safe-area-inset-top));
+  padding: 4px 10px;
+  font-size: 12px;
+}
+body.touch aside .health {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  bottom: auto;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+body.touch aside .health small {
+  display: none;
+}
+body.touch aside .mission {
+  top: max(6px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  padding: 6px 10px;
+  font-size: 10px;
+  max-width: 32vw;
+}
+body.touch aside .ammo {
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+body.touch aside .note {
+  top: 26%;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+@media (pointer: coarse), (max-width: 960px) {
+  body {
+    --cell: min(4.2vw, 6.8vh, 52px);
+  }
+  .home {
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding: 12px 0 24px;
+  }
+  .panel {
+    width: min(94vw, 680px);
+    padding: 16px;
+  }
+  .searching {
+    justify-content: center;
+    padding: 8px;
+  }
+  .split {
+    max-height: 94vh;
+    overflow: auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .item span {
+    font-size: 9px;
+  }
+  .actions {
+    width: min(235px, 84vw);
+  }
+}
+
+@media (max-width: 820px) {
+  body {
+    --cell: min(8.2vw, 7.2vh, 50px);
+  }
+  .home header,
+  .home footer,
+  .home section {
+    width: 94vw;
+    flex-wrap: wrap;
+  }
+  .home section {
+    flex-direction: column;
+  }
+  .shop {
+    height: auto;
+    max-height: 36vh;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .help {
+    grid-template-columns: 1fr;
+  }
+  body.touch .tcTopBar {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 94vw;
+  }
+  body.touch aside .mission {
+    display: none;
+  }
+}

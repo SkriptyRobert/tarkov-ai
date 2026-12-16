@@ -46,35 +46,71 @@ function actions(
   a: Item,
   raid: boolean,
   refresh: () => void,
+  container?: Item[],
 ) {
   closeActions();
   const b = el.getBoundingClientRect(),
     panel = document.createElement("div");
   panel.className = "actions";
-  panel.style.left = Math.min(b.right + 6, innerWidth - 246) + "px";
-  panel.style.top = Math.min(b.top, innerHeight - 206) + "px";
+  panel.style.left = Math.max(8, Math.min(b.right + 6, innerWidth - 246)) + "px";
+  panel.style.top = Math.max(8, Math.min(b.top, innerHeight - 255)) + "px";
+  const [w, h] = size(a);
+  const canRotate = w !== h;
+  const fromContainer = !!(container && g === container);
   panel.innerHTML =
     "<h3>" +
     label(a.name) +
     "<small>" +
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
+    (fromContainer ? `<button id="takeItem">${tr("takeItem")}</button>` : "") +
     (!raid && g === save.bag && guns.slice(1).includes(a.name)
       ? `<button id="equipMain">${tr("setPrimary")}</button>`
       : "") +
-    (raid
+    (canRotate ? `<button id="rotateItem">${tr("rotateItem")}</button>` : "") +
+    (raid || fromContainer
       ? ""
       : "<button id=transfer>" +
         (g === save.stash ? tr("toBag") : tr("toStash")) +
         "</button>") +
-    "<button id=removeItem>" +
-    (raid
-      ? tr("dropGround")
-      : tr("sellFor") + " " + Math.floor(catalog[a.name] * 0.6)) +
-    `</button><button id=cancel>${tr("close")}</button>`;
+    (fromContainer
+      ? ""
+      : "<button id=removeItem>" +
+        (raid
+          ? tr("dropGround")
+          : tr("sellFor") + " " + Math.floor(catalog[a.name] * 0.6)) +
+        "</button>") +
+    `<button id=cancel>${tr("close")}</button>`;
   document.body.append(panel);
   panel.onclick = (e) => {
     let k = (e.target as HTMLElement).id;
+    if (k === "takeItem") {
+      if (!put(save.bag, 6, a.name)) {
+        (e.target as HTMLElement).textContent = tr("noSpace");
+        return;
+      }
+      g.splice(g.indexOf(a), 1);
+      closeActions();
+      refresh();
+      return;
+    }
+    if (k === "rotateItem") {
+      const idx = g.indexOf(a);
+      if (idx < 0) return closeActions();
+      const cap = g === save.stash ? 10 : 6;
+      const old = g.splice(idx, 1)[0];
+      const rotated = { ...old, r: !old.r };
+      if (fits(g, cap, rotated)) g.push(rotated);
+      else {
+        g.splice(idx, 0, old);
+        (e.target as HTMLElement).textContent = tr("noSpace");
+        return;
+      }
+      if (!raid) persist();
+      closeActions();
+      refresh();
+      return;
+    }
     if (k === "equipMain") {
       save.selected = a.name;
       persist();
@@ -142,7 +178,7 @@ export function bindGrid(
     ox = e.clientX;
     oy = e.clientY;
     if (e.button === 2) {
-      actions(el, g, a, raid, refresh);
+      actions(el, g, a, raid, refresh, container);
       return;
     }
     let ghost = el.cloneNode(true) as HTMLElement;
@@ -186,12 +222,20 @@ export function bindGrid(
     let { a, g, el } = drag;
     el.remove();
     drag = undefined;
-    if (Math.hypot(e.clientX - ox, e.clientY - oy) < 5) {
+    if (Math.hypot(e.clientX - ox, e.clientY - oy) < 8) {
       let selected = g.find((t) => t.x === a.x && t.y === a.y);
       if (container && g === container) {
+        if (e.pointerType === "touch" && selected) {
+          if (put(save.bag, 6, selected.name)) {
+            g.splice(g.indexOf(selected), 1);
+            refresh();
+          } else {
+            actions(origin, g, selected, raid, refresh, container);
+          }
+        }
         return;
       }
-      if (selected) actions(origin, g, selected, raid, refresh);
+      if (selected) actions(origin, g, selected, raid, refresh, container);
       return;
     }
     let dst = document
