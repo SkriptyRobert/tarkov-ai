@@ -282,7 +282,8 @@ for (let x of [7.77, 10.23]) {
   p(x, 2.95, -6.55, 0.073, 0.08, 7.46, 6, "box", 0.545);
   p(x, 1.79, -6.55, 0.13, 0.23, 7.46, 2, "box", 0.545);
 }
-for (let x of [-9, -5, 1.5]) {
+// Keep the cabinets under the office and the central passage clear.
+for (let x of [-9, -5]) {
   box(x, 1.82, -16.1, 3.44, 3.64, 2.3, 1);
   for (let j = 0; j < 10; j++)
     p(x, 1.8 + j * 0.14, -14.92, 2.7, 0.065, 0.09, 8);
@@ -406,5 +407,3 @@ for (let f of faces) {
   x += f.nx + 2;
 }
 export const height = y + row + 1;
-
-
