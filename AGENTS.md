@@ -1,6 +1,6 @@
 # Instrukce pro vývoj hry · Sever 17 (Slévárna)
 
-Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakékoli úpravě hry **Sever 17 · Slévárna**. Cílem je udržet `main` stabilní, na `dev` mít vždy pohromadě všechny testované změny a zbytečně neplýtvat časem ani tokeny opakovanými testy.
+Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakékoli úpravě hry **Sever 17 · Slévárna**. Cílem je udržet `main` stabilní, na `dev` mít vždy pohromadě všechny změny a šetřit čas i AI tokeny tím, že se vynechá zbytečné automatické testování.
 
 ---
 
@@ -21,7 +21,7 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
      git checkout -b <typ>/<kratky-popis>
      ```
    - Pokud existuje jiná rozpracovaná pracovní větev, která ještě nebyla sloučená do `dev`, nejdřív se začlení do `dev` (nebo z ní nová větev rovnou vyjde), aby v nové větvi nikdy nechyběla žádná předchozí úprava.
-   - Po dokončení a rychlém ověření se pracovní větev sloučí zpět do `dev` (`git checkout dev && git merge --no-ff <větev>`), pushne na `origin/dev` a stará jednorázová větev se smaže (`git branch -d <větev>`). Tím má `dev` vždy nejnovější stav a každá další větev plynule navazuje.
+   - Po dokončení úpravy a rychlé kontrole buildu (`npm run build`) se pracovní větev sloučí zpět do `dev` (`git checkout dev && git merge --no-ff <větev>`), pushne na `origin/dev` a stará jednorázová větev se smaže (`git branch -d <větev>`). Tím má `dev` vždy nejnovější stav a každá další větev plynule navazuje.
    - Konvence názvů větví:
      - `feat/<název>` — nová herní mechanika, zbraň, model, UI
      - `ai/<název>` — chování, navigace a taktika AI scavů / bossů
@@ -32,7 +32,7 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
      - `docs/<název>` — dokumentace
 4. **MR / PR do `main` až po otestování uživatelem**:
    - Teprve až uživatel změny na `dev` otestuje a schválí, otevře se a sloučí **MR `dev → main`** (přes GitHub UI nebo `gh pr create --base main --head dev`).
-   - Popis MR obsahuje stručné shrnutí, dotčené oblasti, reálné výsledky kontrol a potvrzení aktualizovaného `CHANGELOG.md`.
+   - Popis MR obsahuje stručné shrnutí, dotčené oblasti, výsledek `npm run build` a potvrzení aktualizovaného `CHANGELOG.md`.
 
 ### Styl commitů
 - Prefixy: `feat:`, `ai:`, `fix:`, `world:`, `perf:`, `refactor:`, `docs:`.
@@ -49,19 +49,11 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 
 ---
 
-## 3. Úsporné a cílené testování (bez duplicit)
+## 3. Ověření po úpravě (bez automatického testování)
 
-**Nespouštěj zbytečně celou sadu 4–5 Playwright testů po každé drobné úpravě.** Testuj cíleně podle toho, co se měnilo:
-
-| Situace | Příkaz | Poznámka |
-| --- | --- | --- |
-| **Každá změna kódu** | `npm run build` | Rychlá kontrola TS (`tsc --noEmit`) + Vite build (~1–2 s) |
-| **Změna AI (`EnemyAI`, `Patrols`, `BossAI`)** | `node foundry/expansion.mjs` | Stačí tento 1 skript (hlídky, pohyb všech 26 AI) |
-| **Změna mapy / kolizí / schodišť** | `node foundry/routes.mjs` | Stačí tento 1 skript (průchodnost areálem a bunkrem) |
-| **Pouze před finálním MR `dev → main`** | `npm run qa:foundry` + `node foundry/live.mjs` | Kompletní kontrola 57 GLB modelů, lootu, evakuace a produkčního buildu |
-
-- Nepoužívej zastaralý kořenový skript `check.mjs` (platné testy jsou jen ve složce `foundry/`, viz [FOUNDRY.md](./FOUNDRY.md)).
-- Dočasné testovací skripty ukládej mimo repozitář a po použití je smaž.
+- **AI agent nespouští automatické Playwright / QA testy** (`npm run qa:foundry`, skripty ve složce `foundry/*.mjs` ani `check.mjs`), pokud si je uživatel výslovně nevyžádá — zbytečně spotřebovávají čas a AI tokeny.
+- Po změně kódu stačí jednorázově spustit `npm run build` pro rychlou kontrolu TypeScriptu (`tsc --noEmit`) a Vite buildu (~1–2 s).
+- Hru a hratelnost testuje uživatel ručně v prohlížeči na lokálním serveru (`http://127.0.0.1:5174/`).
 
 ---
 
@@ -76,5 +68,5 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 
 ### Zásady kódu
 1. **Výkon 60 Hz smyčky**: v `tick(dt)` a `ai(dt, t)` se vyhýbej alokacím objektů a polí v každém snímku.
-2. **Kompatibilita QA**: zachovej exporty používané v `foundry/` (`mobs`, `resetAI`, `ai`, `hit`, `p`, `player`, `save`, `targets`, `window.preview`, `window.verifyExit`); při změně počtu GLB aktualizuj kontrolu v `foundry/check.mjs`.
+2. **Kompatibilita rozhraní**: zachovej exporty používané scénou a skripty v `foundry/` (`mobs`, `resetAI`, `ai`, `hit`, `p`, `player`, `save`, `targets`, `window.preview`, `window.verifyExit`).
 3. **Konzistence kolizí a hitboxů**: změny postoje AI nebo geometrie ověř proti `Ballistics.ts` a `CollisionSystem.ts`.

@@ -1,3 +1,4 @@
+import { groundLevel } from "./Land";
 import { reserved } from "./Sites";
 import { Vector3 as V, Box3, Ray } from "three";
 const cells = new Map<string, Box3[]>();
@@ -72,11 +73,11 @@ export function floor(p: V) {
       (z > -12.22 || (Math.abs(x) > 4.22 && z > -17.54))
     )
       return 3.885;
-    return 0;
+    return groundLevel(x, z);
   }
   if (x > -14 && x < -10 && z >= -6 && z < 6) return (6 - z) / 3;
   if (y > 3.5 && Math.abs(x) < 16 && z <= -6 && z >= -15) return 4;
-  return 0;
+  return groundLevel(x, z);
 }
 import { blocks } from "./Blocks";
 export function indoor(p: V) {

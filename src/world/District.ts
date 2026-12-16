@@ -1,3 +1,6 @@
+import { roads } from "./Land";
+export { roads } from "./Land";
+import { railway } from "./Railway";
 import { wreck } from "./AssetManager";
 import { part as p, wall as w, crate, sign } from "./PropsFactory";
 import { solid } from "./CollisionSystem";
@@ -142,15 +145,7 @@ function gantry(z: number) {
     z > 0 ? "← KLINIKA    •    BUNKR →" : "↑   SEVER    /    EXIT",
   );
 }
-export const roads = [
-  [-33, 61, 65, 6],
-  [33, 54, 65, 5],
-  [-33, 12, 65, 5],
-  [34, -16, 67, 6],
-  [0, -55, 126, 5],
-  [-56, 0, 5, 158],
-  [28, 0, 5, 153],
-];
+
 export function district(foundry = false) {
   for (let b of blocks) depot(...b);
   for (let [x, z, width, depth] of roads) {
@@ -210,17 +205,7 @@ export function district(foundry = false) {
       sign(a, 4.38, z + 2.93, 2.5, 1.18, s > 0 ? "T–02" : "T–01", orange);
     }
   }
-  for (let z of [-75, -72]) {
-    p(0, 0.085, z, 180, 0.14, 0.12, "gun");
-    for (let x = -88; x < 90; x += 0.86)
-      p(x, 0.038, z, 0.26, 0.075, 4.6, "wood");
-  }
-  for (let x of [-46, -31, 22, 44]) {
-    w(x, 2.2, -73.5, 13, 3, 3.7, "steel");
-    for (let i = -6; i <= 6; i++) p(x + i, 2.2, -73.5, 0.1, 3.15, 3.91, orange);
-    for (let i of [-5, -4, 4, 5])
-      p(x + i, 0.52, -73.5, 1.05, 3, 1.05, dark, "round", 0, 1.57);
-  }
+  railway();
   for (let [x, z] of [
     [-10, 63],
     [10, 36],
