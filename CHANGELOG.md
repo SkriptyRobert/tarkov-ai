@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.3.3] - 2026-12-16
+
 ### Vylepšeno
 - **Intuitivnější ovládání pravým palcem na mobilu (`src/ui/TouchControls.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`, `src/style.css`)**:
   - Dvojklik a podržení/tažení kdekoli na pravé ploše (`#tcLook`) umožňuje současně střílet i plynule otáčet kamerou jedním pravým palcem (se zvýrazněním aktivní střelby pod prstem).
