@@ -7,7 +7,15 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
-*(Zde přidávej nové změny před vytvořením MR do `main`.)*
+### Opraveno
+- **Nákladní auto v komíně (`src/world/District.ts`, `src/world/MapBuilder.ts`)**: Přesunut vrak nákladního auta ze `(30, -21)` na silnici `(28, -8)` mimo cihlový komín `(30, -24)`, posunuto auto u kontejneru z `(-33, 47)` na `(-34, 47)` a doplněna kolize (`solid`) pro všechny tři cihlové komíny.
+- **Nápis při výstupu z haly (`foundry/level.mjs`)**: Posunut štít `КАРСК 17` z výšky `y = 3` (uprostřed průchodu dveřmi) na horní překlad brány (`y = 4.6`, výška `0.64`) se světlým kontrastním písmem.
+- **Plovoucí zářivky nad schodištěm do bunkru (`foundry/level.mjs`)**: Přesunuta světelná tělesa z otevřené šachty schodiště (`x = -7`) nad stropní pole bunkru (`x = -4.5`, `0.5`, `8`) a přisazena ke stropu (`y = -0.4`).
+- **Portál a geometrie servisního tunelu (`src/world/MapBuilder.ts`, `src/world/District.ts`)**:
+  - Opraveny rozměry červených potrubních trubek v tunelu (`0.22, 20, 0.22` místo svislých `0.22, 0.22, 21` vyčnívajících nad povrch).
+  - Doplněno betonové nadpraží nad vjezdem do bunkru (`z = 16`, `y = -1.94..-0.02`), které uzavírá prázdnou mezeru mezi terénem a stropem tunelu.
+  - Přesunuta hromada palet a beden z `[42, 17]` na `[44, 19]`, aby palety nepřečnívaly do vzduchu nad stěnou rampy.
+  - Zvýšena a oboustranně podložena cedule `↓ BUNKER 04` (`y = 2.38`), aby hráč při vstupu na rampu neprocházel skrz text.
 
 ---
 
