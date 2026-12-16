@@ -42,7 +42,7 @@ try {
   });
   await page.waitForFunction(() => window.preview !== undefined);
   await snap("main");
-  assert.equal(models.size, 56);
+  assert.equal(models.size, 57);
   await page.click("#options");
   await page.click("#back");
   await page.click("#controls");

@@ -45,14 +45,17 @@ for n,color in dict(iron='434748',steel='87857b',rubber='1d2020',black='262b30',
     materials[n]=mat
 pieces={}
 group='shell'
-def emit(b,m,xyz,rot=(0,0,0),smooth=False):
+def emit(b,m,xyz,rot=(0,0,0),smooth=False,cap_faces=None,scale=1.0):
     if group not in pieces:pieces[group]=[[],[],[],[]]
     vs,fs,ms,sm=pieces[group]
     b.verts.index_update();offset=len(vs)
     mat=rot if isinstance(rot,Matrix) else Euler(rot).to_matrix()
-    vs.extend(tuple(mat@v.co+Vector(xyz)) for v in b.verts)
+    voff=Vector(xyz)*scale
+    vs.extend(tuple((mat@v.co)*scale+voff) for v in b.verts)
+    caps=set(cap_faces) if cap_faces else set()
     for f in b.faces:
-        fs.append([offset+v.index for v in f.verts]);ms.append(m);sm.append(smooth or len(f.verts)==4 and f.calc_area()<.00008)
+        fs.append([offset+v.index for v in f.verts]);ms.append(m)
+        sm.append(False if f in caps else (smooth or len(f.verts)==4 and f.calc_area()<.00008))
     b.free()
 def B(m,x,y,z,w,d,h,r=0,rot=(0,0,0)):
     b=bmesh.new();bmesh.ops.create_cube(b,size=1)
@@ -326,39 +329,171 @@ for i,name in enumerate(['ak74m','pm_makarov','mp5','m870']):
                 S('fatigue',x,.031,z,.112,.103,.101)
                 for k in range(4):S('rubber',x-.037+k*.025,-.027,z,.024,.059,.077)
     save('weapons',name)
-for boss in [False,True]:
-    coat='iron' if boss else 'olive'
-    S(coat,0,0,1.187,.509,.363,.672,sag=.34)
-    S('fatigue',0,.211,1.205,.458,.297,.563,sag=.54)
-    S('rubber',0,0,.958,.485,.374,.121)
-    B('black' if boss else 'cloth',0,-.146,1.27,.421,.122,.405,.055)
-    for i in range(-1,2):
-        S('tan' if boss else 'green',.134*i,-.232,1.16,.128,.116,.196)
-        S('cloth',.134*i,-.255,1.205,.126,.107,.079)
-    C('rubber',0,0,1.498,.136,.204)
-    S('tan',0,-.03,1.638,.243,.243,.296)
-    S('black',0,-.064,1.579,.244,.24,.156)
-    S('cloth' if not boss else 'iron',0,-.024,1.751,.282,.294,.168)
-    ring('rubber',0,-.024,1.709,.128,.021)
-    if boss:B('rust',0,-.178,1.617,.271,.109,.318,.041,(.18,0,0))
-    B('black',0,-.238 if boss else -.15,1.66,.248,.055,.086,.02)
-    B('glass',0,-.269 if boss else -.181,1.66,.192,.019,.046,.006)
-    for s in [-1,1]:
-        S('cloth',s*.165,-.128,1.39,.082,.173,.263)
+def soldier_assets(kind):
+    global group
+    is_boss=kind=='boss'
+    is_guard=kind=='guard'
+    sc=1.06 if is_boss else (1.02 if is_guard else 1.0)
+    coat='fatigue' if is_boss else ('cloth' if is_guard else 'olive')
+    pants='cloth' if is_boss else ('fatigue' if is_guard else 'cloth')
+    vest='iron' if is_boss else ('black' if is_guard else 'tan')
+    pouch='black' if is_boss else ('tan' if is_guard else 'olive')
+
+    def box(m,x,y,z,w,d,h,r=0.0,rot=(0,0,0)):
+        bm=bmesh.new();bmesh.ops.create_cube(bm,size=1.0)
+        bmesh.ops.transform(bm,matrix=Matrix.Diagonal((w,d,h,1.0)),verts=bm.verts)
+        if r>0:bmesh.ops.bevel(bm,geom=list(bm.edges),offset=min(r,min(w,d,h)*.4),segments=1,affect='EDGES')
+        emit(bm,m,(x,y,z),rot,False,scale=sc)
+
+    def ball(m,xyz,r):
+        bm=bmesh.new();bmesh.ops.create_uvsphere(bm,u_segments=8,v_segments=6,radius=r)
+        emit(bm,m,xyz,(0,0,0),True,scale=sc)
+
+    def cyl(m,x,y,z,r1,h,r2=None,n=10,rot=(0,0,0),smooth=True):
+        bm=bmesh.new();r2v=r1 if r2 is None else r2
+        r0,r1v,c0,c1=[],[],[],[]
+        for i in range(n):
+            ang=2*pi*i/n+pi/n;ca,sa=cos(ang),sin(ang)
+            r0.append(bm.verts.new((ca*r1,sa*r1,-h*.5)));r1v.append(bm.verts.new((ca*r2v,sa*r2v,h*.5)))
+            c0.append(bm.verts.new((ca*r1,sa*r1,-h*.5)));c1.append(bm.verts.new((ca*r2v,sa*r2v,h*.5)))
+        for i in range(n):j=(i+1)%n;bm.faces.new([r0[i],r0[j],r1v[j],r1v[i]])
+        f0=bm.faces.new(c0[::-1]);f1=bm.faces.new(c1)
+        emit(bm,m,(x,y,z),rot,smooth,(f0,f1),scale=sc)
+
+    def limb(m,p0,p1,r0x,r0y,r1x=None,r1y=None,n=8):
+        if r1x is None:r1x=r0x
+        if r1y is None:r1y=r0y
+        a,bv=Vector(p0),Vector(p1);vec=bv-a;ln=vec.length
+        bm=bmesh.new();r0,r1,c0,c1=[],[],[],[]
+        for i in range(n):
+            ang=2*pi*i/n+pi/n;ca,sa=cos(ang),sin(ang)
+            r0.append(bm.verts.new((ca*r0x,sa*r0y,-ln*.5)));r1.append(bm.verts.new((ca*r1x,sa*r1y,ln*.5)))
+            c0.append(bm.verts.new((ca*r0x,sa*r0y,-ln*.5)));c1.append(bm.verts.new((ca*r1x,sa*r1y,ln*.5)))
+        for i in range(n):j=(i+1)%n;bm.faces.new([r0[i],r0[j],r1[j],r1[i]])
+        f0=bm.faces.new(c0[::-1]);f1=bm.faces.new(c1)
+        emit(bm,m,(a+bv)*.5,vec.to_track_quat('Z','Y').to_matrix(),True,(f0,f1),scale=sc)
+
+    def loft(m,sections,n=10,smooth=True):
+        bm=bmesh.new();rings=[]
+        for z,rx,ry,yoff in sections:
+            ring=[]
+            for i in range(n):ang=2*pi*i/n+pi/n;ring.append(bm.verts.new((cos(ang)*rx,sin(ang)*ry+yoff,z)))
+            rings.append(ring)
+        for k in range(len(rings)-1):
+            r0,r1=rings[k],rings[k+1]
+            for i in range(n):j=(i+1)%n;bm.faces.new([r0[i],r0[j],r1[j],r1[i]])
+        c0=[bm.verts.new(v.co) for v in rings[0]];c1=[bm.verts.new(v.co) for v in rings[-1]]
+        f0=bm.faces.new(c0[::-1]);f1=bm.faces.new(c1)
+        emit(bm,m,(0,0,0),(0,0,0),smooth,(f0,f1),scale=sc)
+
+    group='shell'
+    loft(pants,[(0.81,0.165,0.110,0.0),(0.92,0.192,0.130,0.0),(0.98,0.184,0.125,0.0)],n=10)
+    loft(coat,[(0.89,0.196,0.134,0.0),(0.96,0.186,0.128,0.0),(1.13,0.190,0.130,-0.005),(1.31,0.234,0.142,-0.010),(1.42,0.246,0.134,-0.015),(1.48,0.152,0.110,-0.015)],n=10)
+    loft('black' if is_guard or is_boss else 'fatigue',[(1.42,0.102,0.094,-0.016),(1.50,0.080,0.080,-0.020),(1.57,0.078,0.078,-0.022)],n=8)
+    cyl(coat,0,-0.018,1.48,0.115,0.055,r2=0.122,n=10,smooth=False)
+
+    box('black',0,-0.005,0.945,0.395,0.28,0.060,r=0.012)
+    box('iron',0,-0.148,0.945,0.072,0.024,0.052,r=0.006)
+    for s in (-1,1):box(pouch,s*0.208,0.01,0.925,0.058,0.11,0.115,r=0.01)
+    if is_boss or is_guard:
+        box(vest,0,-0.145,0.855,0.175,0.032,0.115,r=0.014,rot=(-0.10,0,0))
+        if is_boss:box('rust',0,-0.158,0.835,0.14,0.018,0.032,r=0.004,rot=(-0.10,0,0))
+
+    wv=0.37 if is_boss else (0.34 if is_guard else 0.32)
+    dv=0.30 if is_boss else 0.28
+    box(vest,0,-0.012,1.245,wv,dv,0.32,r=0.024)
+    if is_boss or is_guard:
+        for sy in (-1,1):box('black' if is_boss else 'fatigue',0,sy*0.150,1.255,wv*0.80,0.032,0.27,r=0.014)
+    for s in (-1,1):
+        box(vest,s*0.125,-0.012,1.425,0.074,0.195,0.036,r=0.008)
+        if is_boss:
+            box('iron',s*0.252,-0.015,1.395,0.095,0.180,0.140,r=0.02,rot=(0,-s*0.25,0))
+            box('rust',s*0.278,-0.015,1.395,0.048,0.150,0.046,r=0.006,rot=(0,-s*0.25,0))
+
+    for i in (-1,0,1):
+        box(pouch,i*0.086,-0.168,1.155,0.072,0.048,0.130,r=0.008)
+        box('black',i*0.086,-0.175,1.198,0.070,0.042,0.028,r=0.004)
+    box(pouch,-0.068,-0.164,1.315,0.128,0.038,0.078,r=0.008)
+    box('black',0.120,-0.154,1.345,0.052,0.042,0.098,r=0.006)
+    cyl('iron',0.135,-0.160,1.448,0.005,0.13,n=6)
+
+    if is_boss:
+        cyl('iron',0,-0.02,1.48,0.145,0.082,r2=0.156,n=10,smooth=False)
+        box('rust',0,-0.154,1.475,0.16,0.034,0.044,r=0.006)
+
+    pack='iron' if is_boss else ('fatigue' if is_guard else 'burlap')
+    box(pack,0,0.184,1.235,0.285,0.148,0.345,r=0.026)
+    box('black',0,0.258,1.215,0.23,0.032,0.185,r=0.01)
+    if not is_boss and not is_guard:
+        cyl('olive',0,0.205,1.428,0.058,0.30,n=10,rot=(0,pi/2,0))
+        for sx in (-0.085,0.085):cyl('black',sx,0.205,1.428,0.061,0.018,n=10,rot=(0,pi/2,0))
+    elif is_boss:
+        for s in (-1,1):
+            cyl('rust',s*0.080,0.242,1.245,0.052,0.32,n=10)
+            cyl('iron',s*0.080,0.242,1.422,0.024,0.045,n=8)
+
+    hz=1.52
+    loft('black' if is_guard or is_boss else 'fatigue',[(hz+0.00,0.082,0.092,-0.022),(hz+0.07,0.096,0.110,-0.030),(hz+0.15,0.102,0.116,-0.024),(hz+0.23,0.092,0.104,-0.020),(hz+0.275,0.056,0.066,-0.018)],n=10)
+
+    if is_boss:
+        loft('iron',[(hz+0.12,0.130,0.138,-0.022),(hz+0.20,0.136,0.144,-0.022),(hz+0.27,0.118,0.126,-0.020),(hz+0.32,0.070,0.076,-0.018)],n=12)
+        box('iron',0,-0.150,hz+0.115,0.218,0.062,0.158,r=0.016)
+        box('rust',0,-0.162,hz+0.175,0.208,0.034,0.032,r=0.006)
+        box('glass',0,-0.180,hz+0.128,0.148,0.014,0.026,r=0.003)
+        box('black',0,-0.176,hz+0.065,0.088,0.024,0.048,r=0.006)
+        for s in (-1,1):
+            cyl('steel',s*0.114,-0.115,hz+0.14,0.014,0.024,n=6,rot=(0,pi/2,0))
+            cyl('iron',s*0.124,-0.022,hz+0.13,0.044,0.042,n=8,rot=(0,pi/2,0))
+        cyl('iron',-0.138,-0.02,hz+0.26,0.008,0.16,n=6)
+    elif is_guard:
+        loft('fatigue',[(hz+0.14,0.120,0.130,-0.022),(hz+0.21,0.124,0.134,-0.022),(hz+0.275,0.102,0.110,-0.020),(hz+0.315,0.056,0.062,-0.018)],n=12)
+        box('iron',0,-0.154,hz+0.21,0.052,0.026,0.054,r=0.006)
+        box('black',0,-0.134,hz+0.142,0.162,0.034,0.054,r=0.008)
+        box('glass',0,-0.150,hz+0.142,0.142,0.014,0.038,r=0.004)
+        box('iron',0,-0.136,hz+0.072,0.118,0.036,0.068,r=0.012)
+        for s in (-1,1):cyl('black',s*0.114,-0.022,hz+0.115,0.042,0.038,n=8,rot=(0,pi/2,0))
+    else:
+        loft('cloth',[(hz+0.16,0.112,0.122,-0.020),(hz+0.24,0.108,0.118,-0.018),(hz+0.295,0.074,0.080,-0.016)],n=10)
+        box('cloth',0,-0.154,hz+0.172,0.172,0.084,0.018,r=0.005,rot=(0.14,0,0))
+        box('black',0,-0.136,hz+0.205,0.154,0.034,0.048,r=0.008)
+        box('glass',0,-0.152,hz+0.205,0.132,0.012,0.034,r=0.004)
+        box('tan',0,-0.122,hz+0.136,0.126,0.024,0.042,r=0.006)
+        for sx in (-0.032,0.032):box('black',sx,-0.133,hz+0.138,0.028,0.012,0.014,r=0.002)
+        box('olive',0,-0.130,hz+0.076,0.145,0.044,0.082,r=0.014)
+        cyl('black',-0.108,-0.02,hz+0.11,0.034,0.030,n=8,rot=(0,pi/2,0))
+
+    for s in (-1,1):
         group='legL' if s<0 else 'legR'
-        x=.141*s
-        S('cloth',x,.01,.727,.252,.296,.542,(.075,0,0),.48)
-        S('fatigue',x,.02,.359,.205,.246,.419,(-.107,0,0),.61)
-        S('iron',x,-.115,.49,.164,.106,.183)
-        S('rubber',x,-.052,.12,.194,.339,.222)
-        B('black',x,-.058,.041,.19,.333,.077,.029)
-        S('olive',s*.23,0,.708,.128,.187,.178)
+        x=s*0.118
+        limb(pants,(x,-0.005,0.93),(x,-0.012,0.52),0.106,0.108,0.082,0.086,n=8)
+        limb(pants,(x,-0.012,0.52),(x,0.012,0.20),0.080,0.084,0.066,0.070,n=8)
+        box(pants,x+s*0.088,-0.01,0.69,0.040,0.118,0.148,r=0.008)
+        if (is_guard or is_boss) and s<0:box('black',x-0.098,-0.01,0.72,0.052,0.100,0.158,r=0.01)
+        box('iron' if is_boss or is_guard else 'black',x,-0.094,0.51,0.114,0.048,0.122,r=0.015)
+        cyl('black',x,-0.012,0.51,0.086,0.032,n=8)
+        cyl('black',x,0.010,0.145,0.072,0.155,r2=0.074,n=8)
+        box('black',x,-0.055,0.065,0.120,0.228,0.094,r=0.022)
+        box('black',x,-0.058,0.018,0.130,0.244,0.036,r=0.008)
+
+    for s in (-1,1):
         group='armL' if s<0 else 'armR'
-        S(coat,s*.294,-.093,1.301,.21,.23,.414,(-.68,0,s*.14),.44)
-        S(coat,s*.22,-.333,1.236,.168,.397,.183,(.31,0,-s*.44),.47)
-        S('black',s*.147,-.488,1.302,.144,.158,.15)
-        group='shell'
-    save('characters','boss_foreman' if boss else 'scav_tactical')
+        in_sh=(s*0.215,-0.015,1.39)
+        el=(-0.285,-0.145,1.19) if s<0 else (0.275,-0.205,1.21)
+        wr=(-0.035,-0.345,1.225) if s<0 else (0.098,-0.545,1.265)
+        ball(coat,in_sh,0.078)
+        limb(coat,in_sh,el,0.084,0.086,0.068,0.070,n=8)
+        ball(coat,el,0.068)
+        limb(coat,el,wr,0.066,0.068,0.050,0.052,n=8)
+        box('black' if not is_boss else 'iron',el[0],el[1]+0.045,el[2],0.088,0.050,0.092,r=0.012)
+        if is_boss:
+            mf=((el[0]+wr[0])*.5,(el[1]+wr[1])*.5,(el[2]+wr[2])*.5)
+            box('iron',mf[0]+s*0.025,mf[1],mf[2],0.050,0.100,0.115,r=0.01)
+        box('black',wr[0],wr[1]-0.020,wr[2],0.074,0.092,0.070,r=0.016)
+    group='shell'
+
+for kind,fname in [('scav','scav_tactical'),('guard','guard_tactical'),('boss','boss_foreman')]:
+    soldier_assets(kind)
+    save('characters',fname)
 series=Path(__file__).with_name('series17.py')
 exec(compile(series.read_text(encoding="utf-8-sig"),str(series),'exec'))
 files=sorted(root.glob('*/*.glb'))

@@ -177,8 +177,8 @@ export function district(foundry = false) {
   truck(5, 51, "#677056");
   truck(foundry ? -18 : -11, 27, orange);
   truck(-4, foundry ? -41 : -31, "#4e6465");
-  truck(30, -21, cream);
-  truck(-33, 47, dark);
+  truck(28, -8, cream);
+  truck(-34, 47, dark);
   truck(9, -51, orange);
   for (let [x, z] of [
     [-45, 50],
@@ -228,7 +228,7 @@ export function district(foundry = false) {
     [-28, -11],
     [13, -43],
     [-43, 16],
-    [42, 17],
+    [44, 19],
     [-31, -52],
     [33, -60],
     [38, 70],

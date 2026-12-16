@@ -159,7 +159,9 @@ export function resetAI() {
     a.home.copy(a.route.path[a.route.next - 1]);
     a.g.rotation.y = 0;
     if (!a.held.children.length) {
-      const avatar = model(i === 0 ? "boss_foreman" : "scav_tactical");
+      const avatar = model(
+        i === 0 ? "boss_foreman" : i < 3 ? "guard_tactical" : "scav_tactical",
+      );
       if (i > 0) {
         const tint = new T.Color(
           [0x9ca7af, 0xe9c596, 0xdbe3b0, 0x829bad][plans[i].squad % 4],
