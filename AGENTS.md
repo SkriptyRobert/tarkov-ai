@@ -9,14 +9,9 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 1. **Hlavní větev `main` je chráněná**:
    - Do `main` se **nikdy necommituje ani nepushuje napřímo** (výjimkou je pouze prvotní založení prázdného repozitáře).
    - `main` musí vždy procházet kompletní kontrolou (`npm run build` a QA testy).
-2. **Každá změna jde do nové větve**:
-   - Před zahájením práce vždy aktualizuj `main` a založ novou větev:
-     ```powershell
-     git fetch origin
-     git checkout main
-     git pull --ff-only origin main
-     git checkout -b <typ>/<kratky-popis>
-     ```
+2. **Každá změna jde do pracovní větve (ne přímo do `main`)**:
+   - Nový úkol začínej v pracovní větvi vycházející z aktuálního `main` (`git fetch origin && git checkout main && git pull --ff-only origin main && git checkout -b <typ>/<kratky-popis>`).
+   - **Navazující změny při lokálním testování**: Pokud v repozitáři už existuje nezačleněná větev, kterou uživatel právě lokálně testuje a ještě nebyla sloučena do `main`, **nikdy ji tiše neodkládej stranou přepnutím na izolovaný `main`** (jinak uživateli z běžící hry zmizí předchozí opravy). V takovém případě buď pokračuj na aktivní testovací větvi, nebo předchozí testovanou větev do nové větve zahrň / předem se domluv s uživatelem.
    - Konvence názvů větví:
      - `feat/<název>` — nová herní mechanika, zbraň, předmět, UI prvek
      - `ai/<název>` — změny chování, navigace a taktiky AI scavů / bossů
@@ -28,8 +23,9 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 3. **Styl commitů**:
    - Používej srozumitelné prefixy (`feat:`, `ai:`, `fix:`, `world:`, `perf:`, `refactor:`, `docs:`), např. `ai: add multi-layer A* pathfinding and cover tactics`.
    - Nepřidávej vygenerované ani dočasné soubory (`node_modules/`, `dist/`, `.npm-cache/`, `.asset-cache/`, `*.log`).
-4. **Merge Request (MR / Pull Request) do `main`**:
-   - Po dokončení a otestování změn pushni větev na `origin` a vytvoř MR/PR do `main` (přes GitHub UI nebo `gh pr create --base main`).
+4. **Merge Request (MR / Pull Request) do `main` až po otestování uživatelem**:
+   - Po automatických QA kontrolách pushni pracovní větev na `origin` a nech uživatele změny otestovat přímo ve hře.
+   - **MR / PR do `main` zakládej a slučuj až poté, co uživatel změny sám otestuje a potvrdí** (nikdy před jeho kontrolou).
    - Popis MR musí obsahovat:
      - Stručné shrnutí změn a důvod úpravy
      - Seznam změněných oblastí / souborů
@@ -60,7 +56,7 @@ Před každým MR do `main` musí agent spustit kontroly a ověřit, že všechn
 | Kdy spustit | Příkaz | Co ověřuje |
 | --- | --- | --- |
 | **Vždy** | `npm run build` | Kontrolu TypeScriptu (`tsc --noEmit`) a produkční Vite build |
-| **Vždy** | `npm run qa:foundry` | Hlavní herní smyčku, 56 GLB modelů, loot, evakuaci a 0 WebGL/console chyb (`foundry/check.mjs`) |
+| **Vždy** | `npm run qa:foundry` | Hlavní herní smyčku, 57 GLB modelů, loot, evakuaci a 0 WebGL/console chyb (`foundry/check.mjs`) |
 | **Vždy** | `node foundry/expansion.mjs` | Zakázky, směnu, generování 12 sad hlídek a pohyb všech AI (`moved > 0.9 * total`) |
 | **Změny mapy / kolizí / pohybu** | `node foundry/routes.mjs` | Průchodnost areálem, zábradlím, kanceláří, schodišti a bunkrem |
 | **Před větším MR / změny UI & buildu** | `node foundry/live.mjs` | Běh sestavené produkční verze (`vite preview`) v prohlížeči |
