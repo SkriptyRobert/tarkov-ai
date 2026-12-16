@@ -7,7 +7,17 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.3.1] - 2026-12-16
+
+### Přidáno
+- **Nasazení na GitHub Pages (`.github/workflows/deploy.yml`, `public/.nojekyll`)**:
+  - Přidán GitHub Actions workflow pro automatické sestavení (`npm run build`) a nasazení složky `dist/` na GitHub Pages při každém pushi do `main`.
+
 ### Opraveno
+- **Relativní cesty pro běh v podsložkách (`vite.config.mjs`, `foundry/index.html`, `foundry/material.mjs`, `src/world/AssetManager.ts`, `src/engine/ProceduralTextures.ts`, `src/ui/InventoryUI.ts`)**:
+  - Nastaveno `base: "./"` ve Vite konfiguraci a přepnuty cesty k `.glb` modelům, `.webp` texturám, ikonám, `light.bin` a přesměrování z `/foundry/` na relativní cesty, aby hra fungovala jak na lokálním serveru, tak na GitHub Pages (`/tarkov-ai/`) nebo itch.io.
 - Z průchodu uprostřed haly zmizel rozvaděč včetně mřížky, kolize a zapečeného stínu.
 
 ### Vylepšeno
