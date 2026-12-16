@@ -201,6 +201,13 @@ const dict = {
     en: "4 · Bleed &nbsp; 5 · Heal &nbsp; 6 · Pain &nbsp; T · Light &nbsp; N · NVG &nbsp; C · Crouch",
   },
   fragBadge: { cs: "H · Granát", en: "H · Frag" },
+  takeItem: { cs: "Vzít do batohu", en: "Take to bag" },
+  rotateItem: { cs: "Otočit (90°)", en: "Rotate (90°)" },
+  touchFire: { cs: "PAL", en: "FIRE" },
+  touchAim: { cs: "MÍŘIT", en: "AIM" },
+  touchInteract: { cs: "DRŽET", en: "HOLD" },
+  touchHeal: { cs: "LÉČIT", en: "HEAL" },
+  touchSprint: { cs: "SPRINT", en: "SPRINT" },
   loadError: {
     cs: "Chyba při načítání areálu • ",
     en: "Failed to load zone • ",
