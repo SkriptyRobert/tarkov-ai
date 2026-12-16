@@ -2,6 +2,7 @@ import { Item, put, guns, catalog } from "./GridInventory";
 type Save = {
   jobs?: number;
   contract?: number;
+  readyJobs?: number[];
   cash: number;
   stash: Item[];
   bag: Item[];
