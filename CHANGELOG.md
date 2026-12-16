@@ -11,6 +11,8 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 - Z průchodu uprostřed haly zmizel rozvaděč včetně mřížky, kolize a zapečeného stínu.
 
 ### Vylepšeno
+- Tři částečně zavřená průmyslová vrata přerušují přímý výhled skrz slévárnu. Průchody se střídají po stranách a nahrazují původní betonové zátarasy u vstupu.
+- Střed haly má při rozdělení hlídek nejvýše jednu vlastní skupinu. Další skupiny dostaly stanoviště u kolejí a venkovních budov.
 - Hlavní menu opět ukazuje živý deštivý dvůr. Zachováno rozložení tlačítek a typografie Sever 17.
 - Zvukové efekty střelby mají více vrstev, proměnlivý dozvuk podle prostředí a útlum vysokých frekvencí na dálku. Kroky střídají čtyři varianty podle povrchu, hlasitost se mění při sprintu a přikrčení.
 - Kroky se neozývají ve vzduchu a na vyvýšeném terénu už nezní kovová lávka.
