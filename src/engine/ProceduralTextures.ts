@@ -99,7 +99,7 @@ export const mats = Object.fromEntries(
 const loader = new T.TextureLoader();
 for (const name of ["road", "earth", "ballast", "oxide"]) {
   const [map, normalMap, roughnessMap] = [0, 1, 2].map((i) => {
-    const t = loader.load("/assets/surfaces/" + name + i + ".webp");
+    const t = loader.load("./assets/surfaces/" + name + i + ".webp");
     t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   });

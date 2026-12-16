@@ -65,7 +65,7 @@ export async function loadAssets() {
   await Promise.all(
     Object.entries(manifest).flatMap(([folder, entries]) =>
       Object.entries(entries).map(async ([name, length]) => {
-        const path = "/assets/models/" + folder + "/" + name + ".glb";
+        const path = "./assets/models/" + folder + "/" + name + ".glb";
         const { scene: root } = await loader.loadAsync(path);
         const bounds = new T.Box3().setFromObject(root),
           size = bounds.getSize(new T.Vector3()),
