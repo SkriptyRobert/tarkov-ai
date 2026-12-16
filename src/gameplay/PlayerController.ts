@@ -13,6 +13,7 @@ export const keys = new Set<string>(),
     sprint: false,
     jump: false,
     interact: false,
+    firing: false,
   },
   p = new V(),
   player = {

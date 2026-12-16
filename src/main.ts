@@ -107,8 +107,8 @@ mountTouchControls({
   onFire: (active) => {
     gun.fire = mode === "raid" && active;
   },
-  onAimToggle: () => {
-    if (mode === "raid") gun.aim = !gun.aim;
+  onAimSet: (active) => {
+    if (mode === "raid") gun.aim = active;
   },
   onReload: () => {
     if (mode === "raid") reload();
@@ -365,6 +365,14 @@ function tick(dt: number) {
   t += dt;
   health(dt);
   move(dt, gun.ads);
+  if (
+    touchMove.firing &&
+    !gun.fire &&
+    !gun.reload &&
+    !med.heal &&
+    gun.delay <= 0
+  )
+    gun.fire = true;
   weapon(dt, () => {
     fire();
     if (gun.id === 3) shoot(true);
