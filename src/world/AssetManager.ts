@@ -33,7 +33,6 @@ const manifest = {
     industrial_pipes: 5,
     office_desk: 1.9,
     military_safe: 1.45,
-    pine_tree: 9,
   },
   loot: {
     analgin: 0.11,
@@ -218,9 +217,7 @@ export function dress() {
     [-7, 65],
   ])
     place("concrete_barrier", x, 0, z, 0.1);
-  for (let i = -5; i <= 5; i++)
-    for (const s of [-1, 1])
-      place("pine_tree", i * 14 + s * 3, 0, s * 81, 2 * i, false);
+
   place("military_safe", -10.68, 3.885, -16.53);
   let desk = place("office_desk", -6, 3.885, -15.4);
   let table = 0;
@@ -309,8 +306,7 @@ export function cullDetails(eye: T.Vector3) {
   lastCull.copy(eye);
   for (const inst of scenery) {
     const sphere = inst.boundingSphere!;
-    const distance =
-      inst.name === "pine_tree" ? 125 : inst.name.includes("wreck") ? 110 : 67;
+    const distance = inst.name.includes("wreck") ? 110 : 67;
     inst.visible =
       eye.distanceToSquared(sphere.center) < (distance + sphere.radius) ** 2;
   }

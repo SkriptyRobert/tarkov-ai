@@ -7,7 +7,16 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.3.0] - 2026-12-16
+
 ### Přidáno
+- **Výškový terén, příroda a nová železnice (`src/world/Land.ts`, `src/world/Landscape.ts`, `src/world/Railway.ts`, `foundry/yard.mjs`)**:
+  - Přidán výškový profil terénu (`heights`, `elevation()`, `groundLevel()`) se zatravněnými kopci po obvodu areálu, vyrovnáváním pod cestami/budovami/kolejištěm a plynulými železničními přejezdy (`crossings`).
+  - Nahrazeny kuželové a staré GLB stromy procedurálním lesem (`forest()`, instancované větve `branches()` s alfa texturou jehličí `sprig()`), kameny (`rock`) a trsy trávy (`grass`) v `Landscape.ts` (úklid v `MapBuilder.ts`, `AssetManager.ts`).
+  - Přepracována trať (`railway()`, `trackZ = -73.5`, délka 194 m) se štěrkovým náspem (`ballast`), pražci (`tie`), kolejnicemi a detailními cisternovými (`tank`, `НЕФТЬ`) i nákladními/kontejnerovými vagóny (`freight`, `marine`, `РЖД`), promítnutými i do mapy (`src/ui/MapUI.ts`).
+  - Přidán generátor periodických 1024×1024 WebP PBR textur (`foundry/surfaces.mjs` → `public/assets/surfaces/{road,earth,ballast,oxide}{0,1,2}.webp`) a nový QA test terénu a železnice (`foundry/yard.mjs`).
 - **Odevzdávání zakázek v menu (`src/gameplay/Contracts.ts`, `src/gameplay/GameState.ts`, `src/ui/HideoutUI.ts`, `src/main.ts`)**:
   - Po evakuaci s kurýrním kufrem v běžné hře se zakázka označí jako splněná (`save.readyJobs`) a lze ji odevzdat přímo v menu Úkrytu (zvýrazněné tlačítko `Zakázky`, rychlé tlačítko v patičce i v modálu `Zakázky`, včetně rozpoznání kufru uloženého ve skladu/batohu).
 - **Lokalizace Čeština / English (`src/ui/I18n.ts`, `src/ui/Settings.ts`, `src/ui/MainMenu.ts`, UI moduly)**:
@@ -15,9 +24,17 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
   - Přeloženo hlavní menu, úkryt, obchodník, inventář, mapa, nastavení, nápověda, hlášky a taktický HUD.
 
 ### Vylepšeno
+- **PBR povrchy, silnice a výška terénu v kolizích/AI (`src/engine/ProceduralTextures.ts`, `src/world/PropsFactory.ts`, `foundry/world.mjs`, `src/world/CollisionSystem.ts`, `src/gameplay/Patrols.ts`)**:
+  - Přidáno načítání WebP PBR map (`road`, `earth`, `ballast`, `oxide`) a kovových/dřevěných odstínů (`freight`, `tank`, `frame`, `marine`, `rust`, `tie`), upraveno UV mapování a selektivní `castShadow` v `PropsFactory.ts`.
+  - Shader hlavní silnice v `foundry/world.mjs` rozšířen o vyjeté koleje, opotřebované vodorovné značení a realističtější kaluže.
+  - `CollisionSystem.floor()` a venkovní navigační síť v `Patrols.ts` nově používají `groundLevel(x, z)`; zpřesněna detekce horního patra v `Patrols.layerOf` (`|x| < 17 && |z| < 19`).
 - **HUD a informace v menu (`src/ui/TacticalHUD.ts`, `src/ui/Settings.ts`, `src/ui/HideoutUI.ts`)**:
   - Do tipů na HUD i vedle ukazatele munice přidán návod a počet granátů (`H · Granát ×N` / `H · Frag ×N`) spolu s `R · Přebít`, `B · Režim` a `C · Dřep`.
   - Zpřehledněno ovládání a postup plnění i odevzdávání zakázek v nápovědě a v dialogu zakázek.
+
+### Technické
+- **Zjednodušení vývojového workflow (`AGENTS.md`)**:
+  - Odebráno automatické spouštění Playwright/QA testů ze standardního postupu po úpravách (šetří čas i AI tokeny); ponechána pouze rychlá kontrola `npm run build` a ruční testování v prohlížeči.
 
 ---
 

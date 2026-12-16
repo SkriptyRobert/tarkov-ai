@@ -7,7 +7,7 @@ export function canvas(w = 256, h = w) {
 }
 const colors: Record<string, string> = {
   stone: "#999689",
-  road: "#55565a",
+
   steel: "#727d80",
   brick: "#995c43",
   wood: "#96734c",
@@ -48,35 +48,15 @@ function make(k: string) {
         for (let x = -b; x < 256; x += 2 * b)
           a.strokeRect(x + ((y / b) % 2) * b, y, 2 * b, b);
     }
-  if (k === "road")
-    for (let i = 0; i < 50; i++) {
-      let x = rand() * 256,
-        y = rand() * 256;
-      for (let j = 0; j < 20; j++) {
-        r.fillStyle = "#515151";
-        r.beginPath();
-        r.ellipse(x, y, 10, 5, 0, 0, 7);
-        r.fill();
-        x += rand() * 14 - 7;
-        y += rand() * 8 - 4;
-      }
-      c.beginPath();
-      c.moveTo(x, y);
-      for (let j = 0; j < 12; j++)
-        c.lineTo((x += rand() * 6), (y += rand() * 9 - 4));
-      c.strokeStyle = "#16151699";
-      c.lineWidth = 0.6;
-      c.stroke();
-    }
   const data = [c, h, n].map((a) => a.getImageData(0, 0, 256, 256)),
     [C, H, N] = data.map((i) => i.data);
   for (let i = 0; i < 65536; i++) {
     let x = i % 256,
       y = i >> 8,
-      v = (rand() - 0.5) * (k === "gun" ? 16 : k === "road" ? 27 : 45);
+      v = (rand() - 0.5) * (k === "gun" ? 16 : 45);
     for (let j = 0; j < 3; j++) C[i * 4 + j] += v;
     H[i * 4] +=
-      v * (k === "road" ? 0.15 : 0.37) +
+      v * 0.37 +
       (k === "steel"
         ? 55 * Math.sin((x * Math.PI) / 8)
         : k === "bag"
@@ -115,3 +95,31 @@ function make(k: string) {
 export const mats = Object.fromEntries(
   Object.keys(colors).map((k) => [k, make(k)]),
 );
+
+const loader = new T.TextureLoader();
+for (const name of ["road", "earth", "ballast", "oxide"]) {
+  const [map, normalMap, roughnessMap] = [0, 1, 2].map((i) => {
+    const t = loader.load("/assets/surfaces/" + name + i + ".webp");
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    return t;
+  });
+  map.colorSpace = T.SRGBColorSpace;
+  mats[name] = new T.MeshStandardMaterial({
+    map,
+    normalMap,
+    roughnessMap,
+    metalness: name === "oxide" ? 0.38 : 0,
+  });
+}
+for (const [key, color] of Object.entries({
+  freight: "#bb5030",
+  tank: "#cee0d5",
+  frame: "#393537",
+  marine: "#32747b",
+  rust: "#80452c",
+  tie: "#534131",
+})) {
+  mats[key] = mats.oxide.clone();
+  mats[key].color.set(color);
+}
+mats.tie.metalness = 0;
