@@ -28,12 +28,19 @@ import { put } from "./gameplay/GridInventory";
 import { resetLoot, loot, searchGrid, syncLoot } from "./gameplay/LootSystem";
 import { gun, equip, weapon, reload } from "./gameplay/WeaponSystem";
 import { med, treat, health } from "./gameplay/MedicalSystem";
-import { move, p, keys, player } from "./gameplay/PlayerController";
+import { move, p, keys, player, touchMove } from "./gameplay/PlayerController";
 import { noise, collapse, resetAI, ai, mobs } from "./gameplay/EnemyAI";
 import { grenades, toss } from "./gameplay/GrenadeSystem";
 import { effect, fire, tickFX, resetFX } from "./gameplay/Ballistics";
 import { main, hud, bindGrid, grid } from "./ui/InventoryUI";
 import { display } from "./ui/TacticalHUD";
+import {
+  isTouchMode,
+  mountTouchControls,
+  resetTouchInputs,
+  setTouchRaidVisible,
+  syncTouchHud,
+} from "./ui/TouchControls";
 import { mapView } from "./ui/MapUI";
 import { prefs, settings, bindSettings, helpHtml } from "./ui/Settings";
 import { currentLang, targetLabel, tr } from "./ui/I18n";
@@ -64,20 +71,89 @@ function clear() {
   gun.fire = gun.aim = false;
   target = undefined;
   search = 0;
+  resetTouchInputs();
 }
+function lookDelta(dx: number, dy: number, scale = 1) {
+  const s = ((0.002 * scale * prefs.sensitivity) / 100) * (1 - gun.ads * 0.62);
+  player.yaw -= dx * s;
+  player.pitch = T.MathUtils.clamp(player.pitch - dy * s, -1.45, 1.45);
+  gun.sway = T.MathUtils.clamp(dx * 0.0006, -0.035, 0.035);
+}
+function smartHeal() {
+  if (med.bleed && has("Tourniquet")) treat("Digit4");
+  else if (med.hp < 100 && !med.heal && has("IFAK")) treat("Digit5");
+  else if (med.pain && med.relief <= 0 && has("Painkillers")) treat("Digit6");
+  else treat("Digit5");
+}
+function toggleMap() {
+  if (mode === "map") return play();
+  if (mode !== "raid") return;
+  clear();
+  mode = "map";
+  setTouchRaidVisible(false);
+  document.exitPointerLock();
+  hud.innerHTML = "";
+  main.className = "";
+  main.innerHTML =
+    "<div class=panel>" +
+    mapView() +
+    `<button id=resume>${tr("closeMap")}</button></div>`;
+  document.getElementById("resume")!.onclick = play;
+}
+mountTouchControls({
+  onLook: (dx, dy) => {
+    if (mode === "raid") lookDelta(dx, dy, 2.25);
+  },
+  onFire: (active) => {
+    gun.fire = mode === "raid" && active;
+  },
+  onAimToggle: () => {
+    if (mode === "raid") gun.aim = !gun.aim;
+  },
+  onReload: () => {
+    if (mode === "raid") reload();
+  },
+  onCrouchToggle: () => {
+    if (mode === "raid") player.crouch = !player.crouch;
+  },
+  onFrag: () => {
+    if (mode === "raid") toss();
+  },
+  onSwapWeapon: () => {
+    if (mode === "raid") equip(gun.id === 0);
+  },
+  onFireMode: () => {
+    if (mode === "raid" && arsenal[gun.id].auto) gun.auto = !gun.auto;
+  },
+  onLight: () => {
+    if (mode === "raid") lamp.visible = !lamp.visible;
+  },
+  onHeal: () => {
+    if (mode === "raid") smartHeal();
+  },
+  onBag: () => {
+    if (mode === "raid") menu(true);
+  },
+  onMap: toggleMap,
+  onPause: () => {
+    if (mode === "raid") menu();
+  },
+});
 function play() {
   closeActions();
   mode = "raid";
   main.className = "";
   main.innerHTML = "";
   audio();
-  if (!qa)
+  setTouchRaidVisible(true);
+  if (!qa && !isTouchMode())
     renderer.domElement
       .requestPointerLock()
       ?.catch(() => message(tr("activateMouse")));
 }
 function title() {
   mode = "title";
+  setTouchRaidVisible(false);
   conditions(false, save.high);
   useHero(true);
   hands.visible = false;
@@ -101,6 +177,7 @@ function background(dt: number) {
 function inspect(a: Target) {
   mode = "loot";
   clear();
+  setTouchRaidVisible(false);
   document.exitPointerLock();
   hud.innerHTML = "";
   const contents = searchGrid(a);
@@ -181,6 +258,7 @@ function deploy() {
 function end(win: boolean) {
   mode = "home";
   clear();
+  setTouchRaidVisible(false);
   document.exitPointerLock();
   mute();
   const bonus = qa ? deliver(win) : collectContract(win);
@@ -194,6 +272,7 @@ function end(win: boolean) {
 function menu(pack = false) {
   mode = pack ? "pack" : "pause";
   clear();
+  setTouchRaidVisible(false);
   document.exitPointerLock();
   hud.innerHTML = "";
   main.className = "";
@@ -222,17 +301,7 @@ onkeydown = (e) => {
   if (k === "Tab") e.preventDefault();
   if (e.repeat || mode === "title" || mode === "home") return;
   if (k === "KeyM" && (mode === "raid" || mode === "map")) {
-    if (mode === "map") return play();
-    clear();
-    mode = "map";
-    document.exitPointerLock();
-    hud.innerHTML = "";
-    main.className = "";
-    main.innerHTML =
-      "<div class=panel>" +
-      mapView() +
-      `<button id=resume>${tr("closeMap")}</button></div>`;
-    document.getElementById("resume")!.onclick = play;
+    toggleMap();
     return;
   }
   if (k === "Tab" && mode !== "pause")
@@ -272,28 +341,23 @@ onkeydown = (e) => {
 };
 addEventListener("keyup", (e) => keys.delete(e.code));
 document.onpointerlockchange = () => {
-  if (!document.pointerLockElement && mode === "raid" && !qa) menu();
+  if (!document.pointerLockElement && mode === "raid" && !qa && !isTouchMode())
+    menu();
 };
 renderer.domElement.onmousedown = (e) => {
-  if (mode !== "raid") return;
+  if (mode !== "raid" || isTouchMode()) return;
   if (!document.pointerLockElement && !qa) return play();
   if (e.button === 0) gun.fire = true;
   if (e.button === 2) gun.aim = true;
 };
 onmouseup = (e) => {
+  if (isTouchMode()) return;
   if (e.button === 0) gun.fire = false;
   if (e.button === 2) gun.aim = false;
 };
 onmousemove = (e) => {
   if (document.pointerLockElement && mode === "raid") {
-    let s = ((0.002 * prefs.sensitivity) / 100) * (1 - gun.ads * 0.62);
-    player.yaw -= e.movementX * s;
-    player.pitch = T.MathUtils.clamp(
-      player.pitch - e.movementY * s,
-      -1.45,
-      1.45,
-    );
-    gun.sway = T.MathUtils.clamp(e.movementX * 0.0006, -0.035, 0.035);
+    lookDelta(e.movementX, e.movementY);
   }
 };
 onresize = () => resize(save.high);
@@ -344,7 +408,7 @@ function tick(dt: number) {
         (a.name !== "Vojenský trezor" || targets[0].used),
     )
     .sort((a, b) => score(a) - score(b))[0];
-  if (near && keys.has("KeyF")) {
+  if (near && (keys.has("KeyF") || touchMove.interact)) {
     if (target !== near) search = 0;
     target = near;
     search += dt;
@@ -359,19 +423,37 @@ function tick(dt: number) {
       else return inspect(near);
       search = 0;
       keys.delete("KeyF");
+      touchMove.interact = false;
     }
   } else search = 0;
+  const nearName = near
+    ? currentLang === "en"
+      ? targetLabel(near.name)
+      : label(near.name)
+    : "";
   display(
     zone
       ? tr("evacHud") + "  " + (6 - exit).toFixed(1)
       : t < until
         ? note
         : near
-          ? tr("holdF") +
-            (currentLang === "en" ? targetLabel(near.name) : label(near.name))
+          ? tr("holdF") + nearName
           : "",
     zone ? exit / 6 : search / 1.2,
   );
+  syncTouchHud({
+    canInteract: !!near,
+    interactLabel: nearName,
+    interactProgress: search / 1.2,
+    adsActive: gun.aim || gun.ads > 0.25,
+    crouched: player.crouch,
+    autoActive: gun.auto,
+    hasAuto: !!arsenal[gun.id].auto,
+    lampOn: lamp.visible,
+    frags: save.bag.filter((item) => item.name === "Frag").length,
+    needsMed: med.bleed || med.hp < 95 || (med.pain && med.relief <= 0),
+    slotLabel: gun.id === 0 ? "1/2 • 2" : "1/2 • 1",
+  });
   if (!has("NVG")) u.nv.value = 0;
   u.hurt.value = med.hit + (med.bleed ? 0.45 : 0);
   u.blur.value =

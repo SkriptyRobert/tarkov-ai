@@ -9,6 +9,16 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.3.2] - 2026-12-16
+
+### Přidáno
+- **Dotykové ovládání a responzivní UI pro mobily (`src/ui/TouchControls.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`, `src/ui/InventoryUI.ts`, `src/ui/I18n.ts`, `src/style.css`, `index.html`, `foundry/render.mjs`)**:
+  - Přidán automatický dotykový režim (`pointer: coarse` / první dotyk) bez blokování na Pointer Locku.
+  - Plovoucí levý virtuální joystick pro plynulý pohyb i automatický sprint, dotykové rozhlížení pravou stranou obrazovky, tlačítko palby s tažením pro míření, přepínání ADS, přebíjení, dřep, skok, granáty, kontextové tlačítko držení pro interakci/loot (`[F]`), přepínání zbraně, režimu střelby, svítilny, rychlé léčení, batoh, mapu a pauzu.
+  - Upravený dotykový inventář a lootování (přímé vzetí položky klepnutím, tlačítka `Vzít do batohu` a `Otočit (90°)`) a responzivní rozložení HUD/menu se škálováním pixel ratio (`1.25` / `1`) pro mobilní GPU.
+
+---
+
 ## [0.3.1] - 2026-12-16
 
 ### Přidáno

@@ -7,6 +7,13 @@ import { weight } from "./GridInventory";
 import { save } from "./GameState";
 import { footstep } from "../engine/AudioSynth";
 export const keys = new Set<string>(),
+  touchMove = {
+    x: 0,
+    y: 0,
+    sprint: false,
+    jump: false,
+    interact: false,
+  },
   p = new V(),
   player = {
     yaw: 0,
@@ -21,21 +28,26 @@ export const keys = new Set<string>(),
     shake: 0,
   };
 const key = (s: string) => +keys.has(s);
+const yawAxis = new V(0, 1, 0);
+const moveDir = new V();
 export function move(dt: number, ads: number) {
   let a = player,
     c = a.crouch || key("ControlLeft"),
     limp = med.pain && med.relief <= 0,
     heavy = weight(save.bag) > 21;
-  let dir = new V(key("KeyD") - key("KeyA"), 0, key("KeyS") - key("KeyW"))
-    .normalize()
-    .applyAxisAngle(new V(0, 1, 0), a.yaw);
-  a.walk = !!dir.length();
-  a.sprint = !!(a.walk && !ads && !c && key("ShiftLeft") && a.stamina > 0);
+  const kx = key("KeyD") - key("KeyA") + touchMove.x;
+  const kz = key("KeyS") - key("KeyW") + touchMove.y;
+  moveDir.set(kx, 0, kz);
+  if (moveDir.lengthSq() > 1) moveDir.normalize();
+  const dir = moveDir.applyAxisAngle(yawAxis, a.yaw);
+  a.walk = dir.lengthSq() > 0.002;
+  const wantsSprint = !!(key("ShiftLeft") || touchMove.sprint);
+  a.sprint = !!(a.walk && !ads && !c && wantsSprint && a.stamina > 0);
   a.stamina = Math.min(
     100,
     Math.max(
       0,
-      a.stamina + dt * (a.sprint ? -15 : key("ShiftLeft") ? 0 : heavy ? 5 : 10),
+      a.stamina + dt * (a.sprint ? -15 : wantsSprint ? 0 : heavy ? 5 : 10),
     ),
   );
   let start = p.clone();
@@ -46,7 +58,7 @@ export function move(dt: number, ads: number) {
     if (Math.abs(p[k]) > 98 || blocked(p, 0.31, c ? 1.13 : 1.75)) p[k] = old;
   }
   let y = floor(p);
-  if (p.y <= y + 0.04 && key("Space") && !c) a.vy = 4.8;
+  if (p.y <= y + 0.04 && (key("Space") || touchMove.jump) && !c) a.vy = 4.8;
   p.y += dt * (a.vy -= dt * 14);
   if (p.y <= y) {
     p.y = y;
