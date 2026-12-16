@@ -87,6 +87,99 @@ for (let s of [-1, 1]) {
 box(0, 7.4, -18, 24, 5.2, 0.4);
 box(0, 6.44, -36, 7.2, 3.12, 0.35, 2);
 box(0, 4.6, 34, 8, 0.8, 0.36, 2);
+// Sliding freight gates. The inset steel leaves share the portal's collision
+// plane. Rails, rollers and folded seams are visual details on both faces.
+function freightGate(z, half, h, side, gap, paint, number) {
+  const span = 2 * half - gap;
+  const x = (side * gap) / 2;
+  const edge = side * (gap - half);
+  box(x, h / 2 + 0.011, z, span, h - 0.022, 0.152, paint);
+  const bays = 4,
+    pitch = span / bays;
+  for (const face of [-1, 1]) {
+    const at = (u, y, depth, w, height, d, m, tilt = 0) =>
+      p(u, y, z + face * depth, w, height, d, m, "box", 0, 0, tilt);
+    // Box-section lintel and suspended wheel carriages.
+    at(0, h + 0.075, 0.26, half * 2 + 0.45, 0.21, 0.23, 3);
+    at(0, h + 0.145, 0.389, half * 2 + 0.5, 0.045, 0.055, 2);
+    for (const j of [-1, 1]) {
+      at(j * (half + 0.07), h / 2, 0.207, 0.15, h, 0.095, 3);
+      const a = x + j * (span * 0.5 - 0.38);
+      at(a, h - 0.094, 0.161, 0.145, 0.43, 0.09, 8);
+      p(
+        a,
+        h - 0.022,
+        z + face * 0.252,
+        0.215,
+        0.11,
+        0.215,
+        8,
+        "cyl",
+        Math.PI / 2,
+      );
+      p(
+        a,
+        h - 0.022,
+        z + face * 0.316,
+        0.088,
+        0.035,
+        0.088,
+        6,
+        "cyl",
+        Math.PI / 2,
+      );
+    }
+    for (let i = 0; i < bays; i++) {
+      const a = x + (i - 1.5) * pitch;
+      for (let k = -2; k <= 2; k++)
+        at(a + (k * pitch) / 5, h / 2, 0.084, 0.043, h - 0.16, 0.031, paint);
+      for (const y of [0.51, h - 0.42]) {
+        const rise = 0.57,
+          run = pitch - 0.11;
+        at(
+          a,
+          y,
+          0.113,
+          Math.hypot(run, rise),
+          0.067,
+          0.046,
+          3,
+          (i % 2 ? 1 : -1) * Math.atan2(rise, run),
+        );
+      }
+    }
+    for (let i = 0; i <= bays; i++) {
+      const a = x + (i - 2) * pitch;
+      at(a, h / 2, 0.126, 0.085, h - 0.03, 0.082, 3);
+      for (const y of [0.18, 1.02, h - 0.83, h - 0.16])
+        at(a, y, 0.179, 0.037, 0.037, 0.034, 1);
+    }
+    for (const y of [0.13, 0.95, h - 0.81, h - 0.085])
+      at(x, y, 0.118, span, y < 0.2 ? 0.19 : 0.099, 0.068, 3);
+    // Numbered inset plate, rubber leading edge and recessed pull.
+    const badge = x + side * pitch * 0.5;
+    at(badge, h * 0.57, 0.135, pitch * 0.84, 0.84, 0.065, 8);
+    label(
+      badge,
+      h * 0.57,
+      z + face * 0.174,
+      pitch * 0.68,
+      0.55,
+      number,
+      "#efdfb9",
+      face < 0 ? Math.PI : 0,
+    );
+    at(edge, h / 2, 0.139, 0.129, h - 0.055, 0.085, 8);
+    for (let i = 0; i < 8; i++)
+      at(edge, 0.52 + i * 0.25, 0.186, 0.121, 0.133, 0.019, 6, 0.22 * side);
+    const grip = edge + 0.21 * side;
+    for (const y of [1.09, 1.59]) at(grip, y, 0.171, 0.089, 0.073, 0.15, 3);
+    at(grip, 1.34, 0.249, 0.058, 0.551, 0.056, 6);
+  }
+}
+freightGate(34, 4, 4.2, 1, 3.05, 2, "01");
+freightGate(18, 4, 5.5, -1, 3.16, 1, "02");
+freightGate(-18, 3.5, 4.8, 1, 2.77, 2, "03");
 box(3, -0.17, -27, 18, 0.34, 18);
 box(-11, -0.17, -27, 2, 0.34, 18);
 box(-8, -0.17, -19, 4, 0.34, 2);
@@ -355,7 +448,6 @@ for (let [x, z] of [
 for (let [x, z] of [
   [-8, 31],
   [9, 31.7],
-
 ]) {
   box(x, 1.33, z, 6, 2.66, 2.55, z === 29 ? 1 : 2);
   for (let i = -14; i <= 14; i++)
