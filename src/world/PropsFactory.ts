@@ -96,7 +96,8 @@ vMetalnessMapUv=tile;
     items.forEach((v, i) => mesh.setMatrixAt(i, v));
     mesh.userData.surface = k;
     mesh.receiveShadow = true;
-    mesh.castShadow = s !== "grass" && k !== "road" && k !== "ballast";
+    mesh.castShadow =
+      k !== "glazing" && s !== "grass" && k !== "road" && k !== "ballast";
     scene.add(mesh);
   }
 }

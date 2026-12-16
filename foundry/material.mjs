@@ -84,7 +84,7 @@ float spot(vec3 dir){float c=dot(dir,aim);return torch*(.21*smoothstep(.84,.992,
 `;
 export async function level(scene, U, renderer) {
   const aniso = renderer.capabilities.getMaxAnisotropy();
-  const raw = await fetch("/foundry/light.bin").then((r) => r.arrayBuffer());
+  const raw = await fetch("./foundry/light.bin").then((r) => r.arrayBuffer());
   if (raw.byteLength !== width * height * 4) throw Error("Rebake the level");
   const lm = new T.DataTexture(new Uint8Array(raw), width, height);
   lm.minFilter = lm.magFilter = T.LinearFilter;

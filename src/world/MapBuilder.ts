@@ -1,3 +1,4 @@
+import { controlRoom } from "./Architecture";
 import { landscape } from "./Landscape";
 import { animateAir } from "./Atmosphere";
 
@@ -96,6 +97,7 @@ export function build(foundry = false) {
     }
   }
   if (foundry) {
+    controlRoom();
     add("Vojenský trezor", -10.68, 4.7, -15.73, "GPU", "Watch", "SVD");
     cache(-1, -5, -22, "Armor II", "IFAK");
     cache(8, -5, -32, "VSS", "Frag");
@@ -231,7 +233,7 @@ export function build(foundry = false) {
     for (let i of [0, 3]) p(x, i, z, 4.15, 0.12, 10.15, red);
     sign(x, 2, z + 5.13, 2.4, 0.64, "SEV • 17");
   }
-  for (let z of [34, 60, -46])
+  for (let z of foundry ? [60, -46] : [34, 60, -46])
     for (let x of [-5, 5]) {
       w(x, 0.52, z, 5, 1, 1);
       for (let i = -2; i <= 2; i++)

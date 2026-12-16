@@ -3,7 +3,11 @@ import * as T from "three";
 import { scene as district, renderer } from "../src/engine/Renderer.ts";
 import { weather, lighting, lamp, sky } from "../src/engine/LightingWeather.ts";
 import { build, animateMap, exits } from "../src/world/MapBuilder.ts";
-import { foundryOffice, unlock } from "../src/world/Interactables.ts";
+import {
+  foundryOffice,
+  unlock,
+  animateOffice,
+} from "../src/world/Interactables.ts";
 import { useFoundry, solid, indoor } from "../src/world/CollisionSystem.ts";
 import { boxes } from "./level.mjs";
 import { camera, setup, U, draw, scene, resize, useHero } from "./render.mjs";
@@ -93,6 +97,7 @@ export function conditions(night, high) {
   resize(high);
 }
 export function surroundings(dt, p) {
+  animateOffice(dt);
   lamp.visible = !!U.torch.value;
   cullDetails(p);
   lighting(dt, indoor(p));

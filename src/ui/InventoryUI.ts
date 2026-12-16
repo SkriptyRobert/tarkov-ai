@@ -16,7 +16,7 @@ export function icon(n: string) {
   const thumb = thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
     return (
-      '<img draggable="false" alt="" class="thumb" src="/assets/icons/' +
+      '<img draggable="false" alt="" class="thumb" src="./assets/icons/' +
       thumb +
       '.png">'
     );

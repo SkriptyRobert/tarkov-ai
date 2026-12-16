@@ -106,7 +106,13 @@ export function mute() {
   lastCue.clear();
   void ctx.suspend();
 }
-function play(key: string, layers: Layer[], position?: Vector3) {
+function play(
+  key: string,
+  layers: Layer[],
+  position?: Vector3,
+  level = 1,
+  balance = 0,
+) {
   if (!ctx || !prefs.volume) return;
   const distance = position?.distanceTo(camera.position) ?? 0;
   if (distance > 64 || (position && playing.size >= limit - 4)) return;
@@ -118,19 +124,28 @@ function play(key: string, layers: Layer[], position?: Vector3) {
   const source = ctx.createBufferSource();
   source.buffer = sample(key, layers);
   source.playbackRate.value = 0.965 + Math.random() * 0.07;
-  if (position) {
+  if (position || balance) {
     const local = position
-      .clone()
+      ?.clone()
       .sub(camera.position)
       .applyQuaternion(camera.quaternion.clone().invert());
     const pan = ctx.createStereoPanner(),
       gain = ctx.createGain();
-    gain.gain.value = 0.78 / (1 + 0.075 * distance);
-    pan.pan.value = local.x / Math.max(1, distance);
-    source.connect(gain).connect(pan).connect(master);
+    gain.gain.value = position ? 0.78 / (1 + 0.075 * distance) : level;
+    pan.pan.value = local ? local.x / Math.max(1, distance) : balance;
+    // Distant effects lose top end without allocating extra source voices.
+    const filter = distance > 9 ? ctx.createBiquadFilter() : null;
+    if (filter) {
+      filter.type = "lowpass";
+      filter.frequency.value = 13000 / (1 + distance * 0.115);
+      filter.Q.value = -3;
+      source.connect(filter).connect(gain);
+    } else source.connect(gain);
+    gain.connect(pan).connect(master);
     source.onended = () => {
       playing.delete(source);
       source.disconnect();
+      filter?.disconnect();
       gain.disconnect();
       pan.disconnect();
     };
@@ -150,16 +165,88 @@ export function shot(
   inside: boolean,
   position?: Vector3,
 ) {
-  const v = quiet ? 0.09 : 0.43;
+  if (!ctx || !prefs.volume) return;
+  const tone = arsenal[i].tone;
+  const v = quiet ? 0.115 : 0.46;
+  const variant = Math.floor(Math.random() * 3);
+  const key =
+    "report/" + i + "/" + Number(quiet) + "/" + Number(inside) + "/" + variant;
+  if (cache.has(key)) return play(key, [], position);
   const layers: Layer[] = [
-    [arsenal[i].tone, v, 0.27],
-    [quiet ? -600 : -4100, v, 0.2],
-    [3850, 0.025, 0.1, 0.29],
+    [quiet ? -2200 : -9600, v * 1.14, 0.043],
+    [-3100, v * 0.83, 0.147, 0.002],
+    [-720, v * 1.56, 0.32, 0.006],
+    [tone * 0.69, v * 0.44, 0.153, 0.004],
+    [83 + tone * 0.09, v * 0.33, 0.235, 0.011],
+    [-5600, 0.071, 0.044, 0.058 + variant * 0.006],
+    [-2900, 0.06, 0.065, 0.092],
   ];
   if (inside)
-    layers.push([-2400, v * 0.36, 0.36, 0.038], [-1350, v * 0.23, 0.43, 0.079]);
-  else layers.push([-850, v * 0.4, 0.66, 0.115]);
-  play("shot/" + i + "/" + quiet + "/" + inside, layers, position);
+    layers.push(
+      [-4800, v * 0.44, 0.16, 0.026],
+      [-2450, v * 0.5, 0.27, 0.055],
+      [-1700, v * 0.42, 0.43, 0.089],
+      [-670, v * 0.55, 0.72, 0.127],
+    );
+  else
+    layers.push([-1250, v * 0.29, 0.34, 0.103], [-640, v * 0.36, 0.59, 0.169]);
+  play(key, layers, position);
+}
+const textures = {
+  step: [
+    [-3200, 0.103, 0.08],
+    [-1150, 0.085, 0.134, 0.061],
+  ],
+  metal: [
+    [-4800, 0.14, 0.08],
+    [431, 0.048, 0.22],
+    [738, 0.026, 0.13, 0.013],
+    [-2300, 0.085, 0.1, 0.07],
+  ],
+  dirt: [
+    [-450, 0.22, 0.24],
+    [-1750, 0.075, 0.15, 0.067],
+  ],
+  gravel: [
+    [-1800, 0.13, 0.19],
+    [-5200, 0.062, 0.109, 0.04],
+  ],
+  road: [
+    [-2400, 0.109, 0.13],
+    [-5900, 0.068, 0.117, 0.069],
+    [-730, 0.14, 0.18, 0.045],
+  ],
+} satisfies Record<string, Layer[]>;
+export function footstep(
+  surface: keyof typeof textures,
+  level: number,
+  stride: number,
+  inside: boolean,
+) {
+  if (!ctx || !prefs.volume) return;
+  const variant = stride % 4;
+  const key = "foot/" + surface + "/" + variant + "/" + Number(inside);
+  const balance = stride % 2 ? 0.115 : -0.115;
+  if (cache.has(key)) return play(key, [], undefined, level, balance);
+  const layers: Layer[] = [
+    [106 + variant * 6, 0.073, 0.15],
+    [-670, 0.19, 0.137],
+    [-990, 0.115, 0.12, 0.053 + variant * 0.005],
+    [-3700, 0.035, 0.15, 0.113],
+    ...textures[surface],
+  ];
+  if (inside) layers.push([-1370, 0.052, 0.29, 0.041]);
+  if (surface === "gravel" || surface === "dirt" || surface === "road") {
+    const n = surface === "gravel" ? 13 : 6;
+    for (let j = 0; j < n; j++)
+      layers.push([
+        -1400 - Math.random() * 5400,
+        0.036 + Math.random() * 0.038,
+        0.016 + Math.random() * 0.028,
+        0.012 + Math.random() * 0.122,
+      ]);
+  }
+  play(key, layers, undefined, level, balance);
 }
 const cues: Record<string, Layer[]> = {
   blast: [
@@ -167,16 +254,6 @@ const cues: Record<string, Layer[]> = {
     [-1630, 0.7, 1.6],
     [3100, 0.04, 3],
   ],
-  step: [
-    [-850, 0.12, 0.19],
-    [116, 0.065, 0.13],
-  ],
-  metal: [
-    [500, 0.045, 0.2],
-    [-2700, 0.11, 0.14],
-  ],
-  dirt: [[-410, 0.21, 0.23]],
-  road: [[-2100, 0.1, 0.17]],
   breath: [[-580, 0.16, 0.84]],
   pulse: [[94, 0.19, 0.27]],
   radio: [

@@ -803,7 +803,20 @@ export function patrolPlan() {
     [primary.x, 0, primary.z],
     ...sites.filter((s) => s !== primary).map((s) => [s.x, 0, s.z] as Post),
   ];
-  const assigned = [boss, ...jobs, ...shuffle([...depot])];
+  // Reserve the central hall for a single group. Keep the northern annex
+  // independent and redistribute the yard group to the rail depot.
+  const posts = [...depot];
+  if (isFoundry()) {
+    const east: Post = [50, 0, 5];
+    const west: Post = [-45, 0, 50];
+    posts[10] = [41, 0, -67];
+    if (boss[1] === 0) {
+      posts[0] = east;
+      posts[1] = west;
+    } else if (Math.random() < 0.5) posts[0] = east;
+    else posts[1] = west;
+  }
+  const assigned = [boss, ...jobs, ...shuffle(posts)];
   for (let squad = 0; orders.length < population; squad++) {
     const post = assigned[squad % assigned.length];
     const path = trail(post, used);

@@ -1,10 +1,11 @@
 import { Vector3 as V } from "three";
 import { camera } from "../engine/Renderer";
-import { blocked, floor } from "../world/CollisionSystem";
+import { onRoad, trackZ } from "../world/Land";
+import { blocked, floor, indoor } from "../world/CollisionSystem";
 import { med } from "./MedicalSystem";
 import { weight } from "./GridInventory";
 import { save } from "./GameState";
-import { cue } from "../engine/AudioSynth";
+import { footstep } from "../engine/AudioSynth";
 export const keys = new Set<string>(),
   p = new V(),
   player = {
@@ -54,16 +55,22 @@ export function move(dt: number, ads: number) {
   if (a.walk) {
     let old = a.bob;
     a.bob += Math.hypot(p.x - start.x, p.z - start.z) * 2.35;
-    if (Math.floor(old / Math.PI) !== Math.floor(a.bob / Math.PI))
-      cue(
-        p.y > 3
+    const stride = Math.floor(a.bob / Math.PI);
+    if (p.y === y && Math.floor(old / Math.PI) !== stride) {
+      const inside = indoor(p);
+      const surface = inside
+        ? y > 0.08 && p.z > -18 && p.z < 0 && Math.abs(p.x) < 12
           ? "metal"
-          : p.y < 0 || Math.abs(p.z) < 15
+          : "step"
+        : Math.abs(p.z - trackZ) < 2.2
+          ? "gravel"
+          : Math.abs(p.x) < 12 && p.z >= 18 && p.z < 34
             ? "step"
-            : Math.abs(p.x) < 8
+            : onRoad(p.x, p.z)
               ? "road"
-              : "dirt",
-      );
+              : "dirt";
+      footstep(surface, c ? 0.43 : a.sprint ? 1.32 : 1, stride, inside);
+    }
   }
   a.lean += (key("KeyE") - key("KeyQ") - a.lean) * dt * 10;
   camera.position

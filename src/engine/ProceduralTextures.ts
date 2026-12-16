@@ -99,7 +99,7 @@ export const mats = Object.fromEntries(
 const loader = new T.TextureLoader();
 for (const name of ["road", "earth", "ballast", "oxide"]) {
   const [map, normalMap, roughnessMap] = [0, 1, 2].map((i) => {
-    const t = loader.load("/assets/surfaces/" + name + i + ".webp");
+    const t = loader.load("./assets/surfaces/" + name + i + ".webp");
     t.wrapS = t.wrapT = T.RepeatWrapping;
     return t;
   });
@@ -123,3 +123,17 @@ for (const [key, color] of Object.entries({
   mats[key].color.set(color);
 }
 mats.tie.metalness = 0;
+
+mats.glazing = new T.MeshStandardMaterial({
+  color: 0x668d99,
+  transparent: true,
+  opacity: 0.32,
+  roughness: 0.19,
+  depthWrite: false,
+});
+mats.smoke = new T.MeshStandardMaterial({
+  color: 0x263e50,
+  metalness: 0.48,
+  roughness: 0.21,
+  envMapIntensity: 1.5,
+});

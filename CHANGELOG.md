@@ -9,6 +9,29 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.3.1] - 2026-12-16
+
+### Přidáno
+- **Nasazení na GitHub Pages (`.github/workflows/deploy.yml`, `public/.nojekyll`)**:
+  - Přidán GitHub Actions workflow pro automatické sestavení (`npm run build`) a nasazení složky `dist/` na GitHub Pages při každém pushi do `main`.
+
+### Opraveno
+- **Relativní cesty pro běh v podsložkách (`vite.config.mjs`, `foundry/index.html`, `foundry/material.mjs`, `src/world/AssetManager.ts`, `src/engine/ProceduralTextures.ts`, `src/ui/InventoryUI.ts`)**:
+  - Nastaveno `base: "./"` ve Vite konfiguraci a přepnuty cesty k `.glb` modelům, `.webp` texturám, ikonám, `light.bin` a přesměrování z `/foundry/` na relativní cesty, aby hra fungovala jak na lokálním serveru, tak na GitHub Pages (`/tarkov-ai/`) nebo itch.io.
+- Z průchodu uprostřed haly zmizel rozvaděč včetně mřížky, kolize a zapečeného stínu.
+
+### Vylepšeno
+- Tři částečně zavřená průmyslová vrata přerušují přímý výhled skrz slévárnu. Průchody se střídají po stranách a nahrazují původní betonové zátarasy u vstupu.
+- Střed haly má při rozdělení hlídek nejvýše jednu vlastní skupinu. Další skupiny dostaly stanoviště u kolejí a venkovních budov.
+- Hlavní menu opět ukazuje živý deštivý dvůr. Zachováno rozložení tlačítek a typografie Sever 17.
+- Zvukové efekty střelby mají více vrstev, proměnlivý dozvuk podle prostředí a útlum vysokých frekvencí na dálku. Kroky střídají čtyři varianty podle povrchu, hlasitost se mění při sprintu a přikrčení.
+- Kroky se neozývají ve vzduchu a na vyvýšeném terénu už nezní kovová lávka.
+- Hlavní menu má plakátovou typografii a nové ovládání. Úkryt přebírá barvy a navigační prvky.
+- Sklady mají průhledná přízemní okna s ocelovými rámy, parapety a otevřená vrata. Dílny dostaly boční pásy oken a vrata.
+- Kancelář v hale je nově velín s přístrojovým pultem, třemi displeji a posuvnými dveřmi, které se po odemčení klíčem otevřou.
+
+---
+
 ## [0.3.0] - 2026-12-16
 
 ### Přidáno
