@@ -849,6 +849,42 @@ canvas {
   pointer-events: auto;
   touch-action: none;
 }
+.tcLookRing {
+  position: fixed;
+  display: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid #ff5a42;
+  background: #ce39273d;
+  box-shadow: 0 0 18px #ff5a4288;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+}
+.tcLookRing.visible {
+  display: block;
+}
+.tcFireL {
+  position: absolute;
+  top: 8px;
+  left: max(14px, env(safe-area-inset-left));
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid #ffb64b88;
+  background: #ce392799;
+  color: #fff;
+  font: 700 11px Arial;
+  letter-spacing: 0.05em;
+  pointer-events: auto;
+  touch-action: none;
+}
+.tcFireL.on {
+  background: #f04b36;
+  border-color: var(--gold);
+  transform: scale(0.95);
+}
 .tcJoyArea {
   position: absolute;
   left: 0;
@@ -985,15 +1021,15 @@ canvas {
 }
 .tcFire {
   position: absolute;
-  right: 4px;
-  bottom: 6px;
-  width: 76px;
-  height: 76px;
+  right: 12px;
+  bottom: 18px;
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
   border: 2px solid var(--gold);
   background: #ce3927cc;
   color: #fff;
-  font: 700 13px Arial;
+  font: 700 14px Arial;
   letter-spacing: 0.06em;
   pointer-events: auto;
   touch-action: none;
@@ -1010,33 +1046,33 @@ canvas {
   border-radius: 50%;
 }
 .tcAim {
-  right: 92px;
-  bottom: 14px;
-  width: 56px;
-  height: 56px;
+  right: 110px;
+  bottom: 24px;
+  width: 60px;
+  height: 60px;
   font-size: 11px;
 }
 .tcReload {
-  right: 10px;
-  bottom: 94px;
+  right: 14px;
+  bottom: 114px;
   width: 48px;
   height: 48px;
 }
 .tcCrouch {
-  right: 68px;
-  bottom: 84px;
+  right: 74px;
+  bottom: 104px;
   width: 48px;
   height: 48px;
 }
 .tcJump {
-  right: 126px;
-  bottom: 82px;
-  width: 44px;
-  height: 44px;
+  right: 132px;
+  bottom: 98px;
+  width: 46px;
+  height: 46px;
 }
 .tcFrag {
-  right: 66px;
-  bottom: 142px;
+  right: 70px;
+  bottom: 162px;
   width: 56px;
   height: 34px;
   border-radius: 17px;

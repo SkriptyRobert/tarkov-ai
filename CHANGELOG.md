@@ -7,6 +7,12 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Vylepšeno
+- **Intuitivnější ovládání pravým palcem na mobilu (`src/ui/TouchControls.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`, `src/style.css`)**:
+  - Dvojklik a podržení/tažení kdekoli na pravé ploše (`#tcLook`) umožňuje současně střílet i plynule otáčet kamerou jedním pravým palcem (se zvýrazněním aktivní střelby pod prstem).
+  - Tlačítko `MÍŘIT` (`#tcAim`) nově funguje hybridně: rychlé klepnutí přepíná ADS, podržení s tažením plynule otáčí kamerou v mířidlech a po uvolnění ADS vypne.
+  - Zvětšené tlačítko `PAL` (`#tcFire`) s tažením pro míření i automatickým opakováním výstřelů u SEMI zbraní při podržení (`touchMove.firing`), plus doplněné sekundární levé tlačítko `PAL` (`#tcFireL`) nad joystickem.
+
 ---
 
 ## [0.3.2] - 2026-12-16

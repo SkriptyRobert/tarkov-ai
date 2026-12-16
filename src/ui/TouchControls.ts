@@ -4,7 +4,7 @@ import { tr } from "./I18n";
 export interface TouchCallbacks {
   onLook: (dx: number, dy: number) => void;
   onFire: (active: boolean) => void;
-  onAimToggle: () => void;
+  onAimSet: (active: boolean) => void;
   onReload: () => void;
   onCrouchToggle: () => void;
   onFrag: () => void;
@@ -61,6 +61,7 @@ let root: HTMLDivElement | null = null;
 let joyBase: HTMLDivElement | null = null;
 let joyKnob: HTMLDivElement | null = null;
 let joySprintTag: HTMLSpanElement | null = null;
+let lookRing: HTMLDivElement | null = null;
 let interactBtn: HTMLButtonElement | null = null;
 let interactText: HTMLSpanElement | null = null;
 let interactBar: HTMLSpanElement | null = null;
@@ -72,16 +73,37 @@ let fragBtn: HTMLButtonElement | null = null;
 let healBtn: HTMLButtonElement | null = null;
 let swapBtn: HTMLButtonElement | null = null;
 let fireBtn: HTMLButtonElement | null = null;
+let fireLeftBtn: HTMLButtonElement | null = null;
 
 let joyPointer: number | null = null;
 let joyOriginX = 0;
 let joyOriginY = 0;
+
 let lookPointer: number | null = null;
 let lookLastX = 0;
 let lookLastY = 0;
+let lookDownTime = 0;
+let lookStartX = 0;
+let lookStartY = 0;
+let lookLastTapTime = 0;
+let lookLastTapX = 0;
+let lookLastTapY = 0;
+let lookFiring = false;
+
 let firePointer: number | null = null;
 let fireLastX = 0;
 let fireLastY = 0;
+let fireLeftPointer: number | null = null;
+
+let aimPointer: number | null = null;
+let aimLastX = 0;
+let aimLastY = 0;
+let aimStartX = 0;
+let aimStartY = 0;
+let aimDownTime = 0;
+let aimWasActive = false;
+let aimToggleState = false;
+
 let callbacksRef: TouchCallbacks | null = null;
 let lastInteractLabel = "";
 let lastCanInteract = false;
@@ -89,6 +111,22 @@ let lastFrags = -1;
 let lastSlot = "";
 
 const JOY_RADIUS = 46;
+
+function syncFiringState() {
+  const firing =
+    firePointer !== null || fireLeftPointer !== null || lookFiring;
+  touchMove.firing = firing;
+  callbacksRef?.onFire(firing);
+}
+
+function showLookRing(x: number, y: number, on: boolean) {
+  if (!lookRing) return;
+  lookRing.classList.toggle("visible", on);
+  if (on) {
+    lookRing.style.left = x + "px";
+    lookRing.style.top = y + "px";
+  }
+}
 
 function resetJoystickVisual() {
   if (!joyBase || !joyKnob || !joySprintTag) return;
@@ -102,15 +140,23 @@ function resetJoystickVisual() {
 export function resetTouchInputs() {
   joyPointer = null;
   lookPointer = null;
+  lookFiring = false;
   firePointer = null;
+  fireLeftPointer = null;
+  aimPointer = null;
+  aimToggleState = false;
   touchMove.x = 0;
   touchMove.y = 0;
   touchMove.sprint = false;
   touchMove.jump = false;
   touchMove.interact = false;
+  touchMove.firing = false;
   callbacksRef?.onFire(false);
+  callbacksRef?.onAimSet(false);
   fireBtn?.classList.remove("on");
+  fireLeftBtn?.classList.remove("on");
   interactBtn?.classList.remove("on");
+  showLookRing(0, 0, false);
   resetJoystickVisual();
 }
 
@@ -125,6 +171,7 @@ export function setTouchRaidVisible(visible: boolean) {
 export function refreshTouchLabels() {
   if (!root) return;
   if (fireBtn) fireBtn.textContent = tr("touchFire");
+  if (fireLeftBtn) fireLeftBtn.textContent = tr("touchFire");
   if (aimBtn) aimBtn.textContent = tr("touchAim");
   if (healBtn) healBtn.textContent = "✚ " + tr("touchHeal");
   if (joySprintTag) joySprintTag.textContent = tr("touchSprint");
@@ -138,7 +185,9 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
   root.id = "touch";
   root.innerHTML = `
     <div id="tcLook" class="tcLook"></div>
+    <div id="tcLookRing" class="tcLookRing"></div>
     <div id="tcJoyArea" class="tcJoyArea">
+      <button id="tcFireL" type="button" class="tcFireL">${tr("touchFire")}</button>
       <div id="tcJoyBase" class="tcJoyBase">
         <span id="tcSprint" class="tcSprint">${tr("touchSprint")}</span>
         <div id="tcJoyKnob" class="tcJoyKnob"></div>
@@ -170,6 +219,7 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
 
   const joyArea = root.querySelector<HTMLDivElement>("#tcJoyArea")!;
   const lookArea = root.querySelector<HTMLDivElement>("#tcLook")!;
+  lookRing = root.querySelector<HTMLDivElement>("#tcLookRing");
   joyBase = root.querySelector<HTMLDivElement>("#tcJoyBase");
   joyKnob = root.querySelector<HTMLDivElement>("#tcJoyKnob");
   joySprintTag = root.querySelector<HTMLSpanElement>("#tcSprint");
@@ -184,6 +234,7 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
   healBtn = root.querySelector<HTMLButtonElement>("#tcHeal");
   swapBtn = root.querySelector<HTMLButtonElement>("#tcSwap");
   fireBtn = root.querySelector<HTMLButtonElement>("#tcFire");
+  fireLeftBtn = root.querySelector<HTMLButtonElement>("#tcFireL");
 
   const updateJoy = (clientX: number, clientY: number) => {
     const dx = clientX - joyOriginX;
@@ -245,13 +296,23 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
   joyArea.addEventListener("pointerup", endJoy);
   joyArea.addEventListener("pointercancel", endJoy);
 
+  // Right look pad: drag to look, double-tap & hold/drag anywhere on right half to shoot while aiming!
   lookArea.addEventListener("pointerdown", (e) => {
     if (lookPointer !== null) return;
     e.preventDefault();
     lookPointer = e.pointerId;
     lookArea.setPointerCapture(e.pointerId);
-    lookLastX = e.clientX;
-    lookLastY = e.clientY;
+    lookLastX = lookStartX = e.clientX;
+    lookLastY = lookStartY = e.clientY;
+    lookDownTime = performance.now();
+    if (
+      lookDownTime - lookLastTapTime < 280 &&
+      Math.hypot(e.clientX - lookLastTapX, e.clientY - lookLastTapY) < 64
+    ) {
+      lookFiring = true;
+      showLookRing(e.clientX, e.clientY, true);
+      syncFiringState();
+    }
   });
 
   lookArea.addEventListener("pointermove", (e) => {
@@ -261,15 +322,32 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
     const dy = e.clientY - lookLastY;
     lookLastX = e.clientX;
     lookLastY = e.clientY;
+    if (lookFiring) showLookRing(e.clientX, e.clientY, true);
     callbacks.onLook(dx, dy);
   });
 
   const endLook = (e: PointerEvent) => {
-    if (e.pointerId === lookPointer) lookPointer = null;
+    if (e.pointerId !== lookPointer) return;
+    lookPointer = null;
+    const elapsed = performance.now() - lookDownTime;
+    const moved = Math.hypot(e.clientX - lookStartX, e.clientY - lookStartY);
+    if (!lookFiring && elapsed < 220 && moved < 16) {
+      lookLastTapTime = performance.now();
+      lookLastTapX = e.clientX;
+      lookLastTapY = e.clientY;
+    } else if (lookFiring) {
+      lookLastTapTime = 0;
+    }
+    if (lookFiring) {
+      lookFiring = false;
+      showLookRing(0, 0, false);
+      syncFiringState();
+    }
   };
   lookArea.addEventListener("pointerup", endLook);
   lookArea.addEventListener("pointercancel", endLook);
 
+  // Right thumb Fire button: shoot + smoothly track camera while holding & dragging
   fireBtn!.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -278,7 +356,7 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
     fireLastX = e.clientX;
     fireLastY = e.clientY;
     fireBtn!.classList.add("on");
-    callbacks.onFire(true);
+    syncFiringState();
   });
 
   fireBtn!.addEventListener("pointermove", (e) => {
@@ -295,10 +373,67 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
     if (e.pointerId !== firePointer) return;
     firePointer = null;
     fireBtn!.classList.remove("on");
-    callbacks.onFire(false);
+    syncFiringState();
   };
   fireBtn!.addEventListener("pointerup", endFire);
   fireBtn!.addEventListener("pointercancel", endFire);
+
+  // Left-side fire button (above joystick) for pure right-thumb aim + left fire option
+  fireLeftBtn!.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fireLeftPointer = e.pointerId;
+    fireLeftBtn!.setPointerCapture(e.pointerId);
+    fireLeftBtn!.classList.add("on");
+    syncFiringState();
+  });
+  const endFireLeft = (e: PointerEvent) => {
+    if (e.pointerId !== fireLeftPointer) return;
+    fireLeftPointer = null;
+    fireLeftBtn!.classList.remove("on");
+    syncFiringState();
+  };
+  fireLeftBtn!.addEventListener("pointerup", endFireLeft);
+  fireLeftBtn!.addEventListener("pointercancel", endFireLeft);
+
+  // Hybrid ADS button: tap toggles ADS, hold & drag aims camera and releases ADS on lift!
+  aimBtn!.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    aimPointer = e.pointerId;
+    aimBtn!.setPointerCapture(e.pointerId);
+    aimLastX = aimStartX = e.clientX;
+    aimLastY = aimStartY = e.clientY;
+    aimDownTime = performance.now();
+    aimWasActive = aimToggleState;
+    aimToggleState = true;
+    callbacks.onAimSet(true);
+  });
+
+  aimBtn!.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== aimPointer) return;
+    e.preventDefault();
+    const dx = e.clientX - aimLastX;
+    const dy = e.clientY - aimLastY;
+    aimLastX = e.clientX;
+    aimLastY = e.clientY;
+    callbacks.onLook(dx, dy);
+  });
+
+  const endAim = (e: PointerEvent) => {
+    if (e.pointerId !== aimPointer) return;
+    aimPointer = null;
+    const heldMs = performance.now() - aimDownTime;
+    const moved = Math.hypot(e.clientX - aimStartX, e.clientY - aimStartY);
+    if (heldMs < 220 && moved < 10) {
+      aimToggleState = !aimWasActive;
+    } else {
+      aimToggleState = false;
+    }
+    callbacks.onAimSet(aimToggleState);
+  };
+  aimBtn!.addEventListener("pointerup", endAim);
+  aimBtn!.addEventListener("pointercancel", endAim);
 
   const tap = (el: HTMLElement, fn: () => void) => {
     el.addEventListener("pointerdown", (e) => {
@@ -308,7 +443,6 @@ export function mountTouchControls(callbacks: TouchCallbacks) {
     });
   };
 
-  tap(aimBtn!, callbacks.onAimToggle);
   tap(root.querySelector("#tcReload")!, callbacks.onReload);
   tap(crouchBtn!, callbacks.onCrouchToggle);
   tap(fragBtn!, callbacks.onFrag);
@@ -370,6 +504,7 @@ export function syncTouchHud(s: TouchHudSnapshot) {
   if (s.canInteract && interactBar) {
     interactBar.style.transform = `scaleX(${Math.min(1, Math.max(0, s.interactProgress))})`;
   }
+  aimToggleState = s.adsActive;
   aimBtn!.classList.toggle("on", s.adsActive);
   crouchBtn!.classList.toggle("on", s.crouched);
   lightBtn!.classList.toggle("on", s.lampOn);
