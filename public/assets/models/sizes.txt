@@ -1,6 +1,7 @@
 Bytes    Asset
-  744468 characters/boss_foreman.glb
-  735424 characters/scav_tactical.glb
+  417312 characters/boss_foreman.glb
+  351820 characters/guard_tactical.glb
+  401424 characters/scav_tactical.glb
   567612 haven/drill_press_01.glb
   866412 haven/exterior_aircon_unit.glb
   546484 haven/fire_hydrant.glb

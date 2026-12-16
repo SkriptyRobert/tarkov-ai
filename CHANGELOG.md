@@ -7,7 +7,17 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
-*(Zde přidávej nové změny před vytvořením MR do `main`.)*
+### Přidáno
+- **Nová role/model pro strážné (`public/assets/models/characters/guard_tactical.glb`, `src/world/AssetManager.ts`, `src/gameplay/EnemyAI.ts`)**: Přidán samostatný taktický model `guard_tactical` (`1.86 m`) pro strážné (`Strážný`) s balistickou helmou 6B47, NVG montáží, brýlemi, sluchátky, nosičem plátů a stehenním pouzdrem.
+
+### Vylepšeno
+- **Přepracované optimalizované 3D modely vojáků (`scripts/generate_blender_assets.py`)**:
+  - Kompletně nová anatomická a taktická geometrie pro `scav_tactical` (`~2 800` trojúhelníků, kšiltovka s brýlemi, kukla/šátek, vesta se sumkami, vysílačka, plátěný batoh se spacákem) a `boss_foreman` (`~3 376` trojúhelníků, těžká titanová helma Altyn se štítem, pancéřový límec a nárameníky s pruhy Slévárny, dvojice tlakových lahví na zádech).
+  - Ruce v přirozeném úchopu zbraní (`armL`/`armR`) se zaoblenými klouby a oddělenými normálami koncovek proti tmavému stínování.
+  - Výrazně snížená velikost souborů a počet draw calls na postavu pro plynulý běh 26 AI v prohlížeči (`scav_tactical.glb` `735 kB → 401 kB`, `boss_foreman.glb` `744 kB → 417 kB`, `guard_tactical.glb` `352 kB`).
+
+### Technické
+- Aktualizován očekávaný počet GLB modelů v `foundry/check.mjs` (`56 → 57`) a soupis `public/assets/models/sizes.txt`.
 
 ---
 
