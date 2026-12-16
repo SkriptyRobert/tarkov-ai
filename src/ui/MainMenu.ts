@@ -11,15 +11,16 @@ export function titleScreen(
   hud.innerHTML = "";
   main.className = "title";
   function screen(tab = "") {
-    main.innerHTML = `<div class="frame"><div class="station"><span></span> ${tr("stationBanner")}</div>
+    main.innerHTML = `<div class="frame ${tab ? "reading" : ""}"><div class="station"><span aria-hidden="true">◢ ◢ ◢</span> ${tr("stationBanner")}<b>SU — 017</b></div>
+ <div class="print" aria-hidden="true"></div>
  <div class="titleContent">
  <small>${tr("sectorTag")}</small>
- <h1>SEVER <em>17</em></h1>
+ <h1>SEVER<em>17</em></h1>
  ${
    !tab
      ? `<div class="menuList"><button id="enter">${tr("play")} <span>${tr("hideoutTag")}</span></button>
- <button id="options">${tr("settingsBtn")} <span>02</span></button>
- <button id="controls">${tr("controlsBtn")} <span>03</span></button>
+ <button id="options">${tr("settingsBtn")}</button>
+ <button id="controls">${tr("controlsBtn")}</button>
  <button id="langToggle">${tr("language")} <span>${prefs.lang.toUpperCase()}</span></button></div>`
      : `<div class="sub"><h2>${tab === "options" ? tr("settingsTitle") : tr("controlsTitle")}</h2>${tab === "options" ? settings() + '<button id="graphics">' + tr("graphics") + " · " + (save.high ? tr("high") : tr("medium")) + "</button>" : helpHtml()}<button id="back">${tr("backMain")}</button></div>`
  }

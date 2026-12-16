@@ -1,3 +1,4 @@
+import { controlRoom } from "./Architecture";
 import { landscape } from "./Landscape";
 import { animateAir } from "./Atmosphere";
 
@@ -96,6 +97,7 @@ export function build(foundry = false) {
     }
   }
   if (foundry) {
+    controlRoom();
     add("Vojenský trezor", -10.68, 4.7, -15.73, "GPU", "Watch", "SVD");
     cache(-1, -5, -22, "Armor II", "IFAK");
     cache(8, -5, -32, "VSS", "Frag");

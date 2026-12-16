@@ -123,3 +123,17 @@ for (const [key, color] of Object.entries({
   mats[key].color.set(color);
 }
 mats.tie.metalness = 0;
+
+mats.glazing = new T.MeshStandardMaterial({
+  color: 0x668d99,
+  transparent: true,
+  opacity: 0.32,
+  roughness: 0.19,
+  depthWrite: false,
+});
+mats.smoke = new T.MeshStandardMaterial({
+  color: 0x263e50,
+  metalness: 0.48,
+  roughness: 0.21,
+  envMapIntensity: 1.5,
+});
