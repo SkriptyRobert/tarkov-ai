@@ -1,3 +1,4 @@
+import { groundLevel } from "../world/Land";
 import { Vector3 } from "three";
 import { blocked, floor, isFoundry, trace } from "../world/CollisionSystem";
 import { sites } from "../world/Sites";
@@ -85,7 +86,7 @@ function coordsOf(id: number): [number, number, number] {
 
 export function layerOf(p: Vector3): number {
   if (p.y < -0.25) return 1;
-  if (p.y > 0.25) return 2;
+  if (p.y > 0.25 && Math.abs(p.x) < 17 && Math.abs(p.z) < 19) return 2;
   return 0;
 }
 
@@ -100,14 +101,13 @@ function candidateSurfaceY(
     if (x >= 32 && x <= 40 && z >= 16 && z < 32) return null;
     if (foundry && x > 7.4 && x < 10.6 && z >= -10 && z <= -3.1) return null;
     if (!foundry && x > -14.2 && x < -9.8 && z >= -6 && z < 6) return null;
-    return 0;
+    return groundLevel(x, z);
   }
   if (layer === 1) {
     if (x > 32 && x < 40 && z >= 16 && z <= 31) return (z - 32) * 0.375;
     if (x >= 24 && x <= 52 && z >= -15 && z <= 16) return -6;
     if (foundry) {
-      if (x > -10 && x < -6 && z <= -20 && z > -34)
-        return ((z + 20) * 5) / 14;
+      if (x > -10 && x < -6 && z <= -20 && z > -34) return ((z + 20) * 5) / 14;
       if (x >= -10 && x <= 12 && z <= -20 && z >= -36) return -5;
     }
     return null;
@@ -149,11 +149,7 @@ function edgeClear(
 ): boolean {
   if (Math.abs(y1 - y2) > 0.72) return false;
   for (const t of [0.35, 0.65]) {
-    tmpA.set(
-      x1 + (x2 - x1) * t,
-      y1 + (y2 - y1) * t,
-      z1 + (z2 - z1) * t,
-    );
+    tmpA.set(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, z1 + (z2 - z1) * t);
     if (blocked(tmpA, 0.35, 1.72)) return false;
   }
   return true;
@@ -477,7 +473,11 @@ export function findPath(
     const dx = Math.abs(x - gx),
       dz = Math.abs(z - gz);
     return (
-      dx + dz - 0.586 * Math.min(dx, dz) + Math.abs(y - gy) * 0.5 + (l !== gl ? 3 : 0)
+      dx +
+      dz -
+      0.586 * Math.min(dx, dz) +
+      Math.abs(y - gy) * 0.5 +
+      (l !== gl ? 3 : 0)
     );
   };
 
@@ -620,22 +620,34 @@ export function findCover(
   let best: { pos: Vector3; crouch: boolean; score: number } | null = null;
   for (let i = 0; i < maxCheck; i++) {
     const c = cands[i];
-    const dirStand = tmpB.set(c.x - threatEye.x, c.y + 1.45 - threatEye.y, c.z - threatEye.z);
+    const dirStand = tmpB.set(
+      c.x - threatEye.x,
+      c.y + 1.45 - threatEye.y,
+      c.z - threatEye.z,
+    );
     const distStand = dirStand.length();
     dirStand.normalize();
-    const standHidden = trace(threatEye, dirStand, distStand) < distStand - 0.35;
+    const standHidden =
+      trace(threatEye, dirStand, distStand) < distStand - 0.35;
 
     let crouchHidden = standHidden;
     if (!standHidden) {
-      const dirCrouch = tmpC.set(c.x - threatEye.x, c.y + 0.9 - threatEye.y, c.z - threatEye.z);
+      const dirCrouch = tmpC.set(
+        c.x - threatEye.x,
+        c.y + 0.9 - threatEye.y,
+        c.z - threatEye.z,
+      );
       const distCrouch = dirCrouch.length();
       dirCrouch.normalize();
-      crouchHidden = trace(threatEye, dirCrouch, distCrouch) < distCrouch - 0.35;
+      crouchHidden =
+        trace(threatEye, dirCrouch, distCrouch) < distCrouch - 0.35;
     }
 
     if (!standHidden && !crouchHidden) continue;
     const score =
-      c.pre + (standHidden ? 16 : 11) + (Math.hypot(c.x - threat.x, c.z - threat.z) > 6 ? 2 : 0);
+      c.pre +
+      (standHidden ? 16 : 11) +
+      (Math.hypot(c.x - threat.x, c.z - threat.z) > 6 ? 2 : 0);
     if (!best || score > best.score) {
       best = {
         pos: new Vector3(c.x, c.y, c.z),

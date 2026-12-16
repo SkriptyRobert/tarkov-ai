@@ -1,5 +1,5 @@
 import { machineLevel } from "./world/Atmosphere";
-import { activate, deliver } from "./gameplay/Contracts";
+import { activate, deliver, collectContract } from "./gameplay/Contracts";
 import { arsenal } from "./gameplay/Arsenal";
 import "./style.css";
 import * as T from "three";
@@ -35,7 +35,8 @@ import { effect, fire, tickFX, resetFX } from "./gameplay/Ballistics";
 import { main, hud, bindGrid, grid } from "./ui/InventoryUI";
 import { display } from "./ui/TacticalHUD";
 import { mapView } from "./ui/MapUI";
-import { prefs, settings, bindSettings, help } from "./ui/Settings";
+import { prefs, settings, bindSettings, helpHtml } from "./ui/Settings";
+import { currentLang, targetLabel, tr } from "./ui/I18n";
 import { closeActions } from "./ui/InventoryUI";
 import { hideout } from "./ui/HideoutUI";
 import { titleScreen } from "./ui/MainMenu";
@@ -43,7 +44,7 @@ import { hands, draw as renderMenu, useHero } from "../foundry/render.mjs";
 import { surroundings } from "../foundry/world.mjs";
 import { label } from "./gameplay/GridInventory";
 await initialize().catch((err) => {
-  main.textContent = "Chyba při načítání areálu • " + err.message;
+  main.textContent = tr("loadError") + err.message;
   throw err;
 });
 let mode = "home",
@@ -73,7 +74,7 @@ function play() {
   if (!qa)
     renderer.domElement
       .requestPointerLock()
-      ?.catch(() => message("Kliknutím aktivuj myš"));
+      ?.catch(() => message(tr("activateMouse")));
 }
 function title() {
   mode = "title";
@@ -105,10 +106,14 @@ function inspect(a: Target) {
   function show() {
     syncLoot(a, contents);
     main.className = "searching";
+    const rawTitle =
+      currentLang === "en" ? targetLabel(a.name) : label(a.name);
     main.innerHTML =
       '<div class="split"><div><h2>' +
-      label(a.name).replace("Prohledat ", "Tělo • ") +
-      '</h2><p>Ctrl + klik nebo dvojklik pro přesun do batohu</p></div><button id="resume">Zavřít &nbsp; [Tab]</button><div>' +
+      rawTitle
+        .replace("Prohledat ", tr("bodyPrefix"))
+        .replace("Loot ", tr("bodyPrefix")) +
+      `</h2><p>${tr("lootHint")}</p></div><button id="resume">${tr("closeTab")}</button><div>` +
       grid(false, contents) +
       "</div><div>" +
       grid(true) +
@@ -177,11 +182,11 @@ function end(win: boolean) {
   clear();
   document.exitPointerLock();
   mute();
-  const bonus = deliver(win);
+  const bonus = qa ? deliver(win) : collectContract(win);
   finish(win);
   hideout(
     deploy,
-    win ? "EVAKUACE  /  KOŘIST ULOŽENA" + bonus : "SMRT  /  VÝBAVA ZTRACENA",
+    (win ? tr("evacWin") : tr("kia")) + bonus,
     title,
   );
 }
@@ -194,14 +199,13 @@ function menu(pack = false) {
   main.innerHTML =
     "<div class=panel>" +
     (pack
-      ? grid(true) +
-        "<p>Klikni na věc → Vyhodit na zem<br>Přetáhni pro přesun • R otočit • Tab zpět</p>"
-      : `<h2>Pauza</h2>${help}${settings()}<button id=quality>Grafika · ${save.high ? "Vysoká" : "Střední"}</button><button id=leave>Opustit výpravu</button>`) +
-    "<button id=resume>Pokračovat</button></div>";
+      ? grid(true) + `<p>${tr("packHint")}</p>`
+      : `<h2>${tr("pause")}</h2>${helpHtml()}${settings()}<button id=quality>${tr("graphics")} · ${save.high ? tr("high") : tr("medium")}</button><button id=leave>${tr("leaveRaid")}</button>`) +
+    `<button id=resume>${tr("resume")}</button></div>`;
   document.getElementById("resume")!.onclick = play;
   if (pack) bindGrid(true, () => menu(true));
   else {
-    bindSettings();
+    bindSettings(() => menu(false));
     document.getElementById("quality")!.onclick = () => {
       save.high = !save.high;
       persist(true);
@@ -226,7 +230,7 @@ onkeydown = (e) => {
     main.innerHTML =
       "<div class=panel>" +
       mapView() +
-      "<button id=resume>M · Zavřít mapu</button></div>";
+      `<button id=resume>${tr("closeMap")}</button></div>`;
     document.getElementById("resume")!.onclick = play;
     return;
   }
@@ -245,11 +249,11 @@ onkeydown = (e) => {
       break;
     case "KeyN":
       if (has("NVG")) u.nv.value = 1 - u.nv.value;
-      else message("Chybí noční vidění");
+      else message(tr("missingNvg"));
       break;
     case "KeyG":
       U.gi.value = 1 - U.gi.value;
-      message(U.gi.value ? "GI zapnuto" : "GI vypnuto");
+      message(U.gi.value ? tr("giOn") : tr("giOff"));
       break;
     case "KeyH":
       toss();
@@ -358,11 +362,12 @@ function tick(dt: number) {
   } else search = 0;
   display(
     zone
-      ? "EVAKUACE  " + (6 - exit).toFixed(1)
+      ? tr("evacHud") + "  " + (6 - exit).toFixed(1)
       : t < until
         ? note
         : near
-          ? "Drž [F]  •  " + label(near.name)
+          ? tr("holdF") +
+            (currentLang === "en" ? targetLabel(near.name) : label(near.name))
           : "",
     zone ? exit / 6 : search / 1.2,
   );

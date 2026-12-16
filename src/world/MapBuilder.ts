@@ -1,10 +1,11 @@
+import { landscape } from "./Landscape";
 import { animateAir } from "./Atmosphere";
-import { reserved } from "./Sites";
+
 import { workshops, animateSites } from "./Workshops";
 import * as T from "three";
 import { scene } from "../engine/Renderer";
 import { beam } from "../engine/VolumetricLights";
-import { district, blocks, roads } from "./District";
+import { district } from "./District";
 import { part as p, wall as w, sign, bake, crate } from "./PropsFactory";
 import { add } from "./Interactables";
 import { solid } from "./CollisionSystem";
@@ -75,40 +76,17 @@ function cache(x: number, y: number, z: number, ...items: string[]) {
   add("Vojenská bedna", x, y + 0.8, z, ...items);
 }
 export function build(foundry = false) {
-  // Road and terrain leave an opening for the ramp
+  landscape(foundry);
   if (foundry) {
-    for (let [x, z, b, d] of [
-      [-56, 0, 88, 200],
-      [22, 0, 20, 200],
-      [70, 0, 60, 200],
-      [36, -42, 8, 116],
-      [36, 66, 8, 68],
-      [0, -68, 24, 64],
-      [0, 67, 24, 66],
-    ])
-      p(x, -0.11, z, b, 0.2, d, "soil");
     for (let [z, d] of [
       [-68, 64],
       [67, 66],
     ])
       p(0, -0.05, z, 16, 0.1, d, "road");
   } else {
-    for (let [x, z, b, d, k] of [
-      [-60, 0, 80, 200, "soil"],
-      [6, 0, 52, 200, "soil"],
-      [70, 0, 60, 200, "soil"],
-      [36, -42, 8, 116, "soil"],
-      [36, 66, 8, 68, "soil"],
-    ] as const)
-      p(x, -0.11, z, b, 0.2, d, k);
     p(0, -0.05, 0, 16, 0.1, 200, "road");
   }
   p(-14, -0.045, 49, 22, 0.1, 21, "road");
-  for (let z = -96; z < 99; z += 6) {
-    if (foundry && Math.abs(z) < 38) continue;
-    for (let x of [-7, 7]) p(x, 0.01, z, 0.12, 0.02, 6, "#b4ae96");
-    if (Math.abs(z) > 15) p(0, 0.01, z, 0.15, 0.02, 2.7, "#c6af78");
-  }
   for (let s of [-1, 1]) {
     w(s * 99, 2, 0, 1, 5, 200);
     w(0, 2, s * 99, 200, 5, 1);
@@ -116,84 +94,6 @@ export function build(foundry = false) {
       p(s * 98, 2.6, i, 0.33, 5.2, 0.35, "stone");
       p(i, 2.6, s * 98, 0.35, 5.2, 0.33, "stone");
     }
-  }
-  for (let i = 0; i < 550; i++) {
-    let x = rand() * 190 - 95,
-      z = rand() * 190 - 95;
-    if (
-      reserved(x, z, 9) ||
-      (Math.abs(x) < 60 && Math.abs(z) < 86) ||
-      (z < -70 && Math.abs(x % 66) < 6)
-    )
-      continue;
-    let h = 5 + rand() * 12;
-    p(
-      x,
-      h * 0.38,
-      z,
-      0.48,
-      h * 0.76,
-      0.48,
-      i % 4 ? "#463830" : "#bcb6a6",
-      "round",
-    );
-    solid(x, 2, z, 0.42, 4, 0.42);
-    for (let j = 0; j < 5; j++)
-      p(
-        x,
-        h * (0.42 + 0.12 * j),
-        z,
-        h * (0.32 - 0.047 * j),
-        h * 0.46,
-        h * (0.32 - 0.047 * j),
-        ["#29392c", "#384333", "#454c31"][i % 3],
-        "pine",
-        rand() * 4,
-      );
-    for (let j = 0; j < 16; j++) {
-      let q = j * 2.4,
-        r = h * (0.092 - j * 0.004);
-      p(
-        x + Math.sin(q) * r,
-        h * (0.35 + j * 0.032),
-        z + Math.cos(q) * r,
-        r * 1.6,
-        h * 0.22,
-        r * 1.6,
-        "#354233",
-        "pine",
-        q,
-        -0.61,
-      );
-    }
-  }
-  for (let i = 0; i < 5500; i++) {
-    let x = rand() * 190 - 95,
-      z = rand() * 190 - 95;
-    if (
-      !reserved(x, z, 1) &&
-      Math.abs(x) > 19 &&
-      !blocks.some(
-        ([a, b]) => Math.abs(x - a) < 8.6 && Math.abs(z - b) < 6.5,
-      ) &&
-      !roads.some(
-        ([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2,
-      ) &&
-      !(Math.abs(z - 49) < 11 && x > -26 && x < 0) &&
-      !(x > 31 && x < 41 && z > 15 && z < 33)
-    )
-      p(
-        x,
-        0.13,
-        z,
-        0.16,
-        rand() * 0.63,
-        0.15,
-        "#837644",
-        "pine",
-        rand() * 6,
-        rand() - 0.5,
-      );
   }
   if (foundry) {
     add("Vojenský trezor", -10.68, 4.7, -15.73, "GPU", "Watch", "SVD");

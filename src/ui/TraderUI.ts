@@ -8,17 +8,12 @@ import {
 } from "../gameplay/GridInventory";
 import { save, persist, primary } from "../gameplay/GameState";
 import { icon, main } from "./InventoryUI";
-const categories = [
-  "Léčení",
-  "Munice",
-  "Zbraně",
-  "Ochrana",
-  "Doplňky",
-  "Směna",
-];
+import { currentLang, tr } from "./I18n";
+
 let tab = 0,
   feedback = "";
-const info: Record<string, string> = {
+
+const infoCs: Record<string, string> = {
   IFAK: "Obnoví zdraví • 5",
   Tourniquet: "Zastaví krvácení • 4",
   Painkillers: "Potlačí bolest • 6",
@@ -37,9 +32,35 @@ const info: Record<string, string> = {
   VSS: "Tichá puška",
   SVD: "Puška s optikou",
 };
+
+const infoEn: Record<string, string> = {
+  IFAK: "Restores health • 5",
+  Tourniquet: "Stops bleeding • 4",
+  Painkillers: "Relieves pain • 6",
+  NVG: "Night vision • N",
+  Frag: "Frag grenade • H",
+  AP: "Armor-piercing ammo for whole raid",
+  "Armor I": "40 armor points",
+  "Armor II": "70 armor points",
+  "Armor III": "100 armor points",
+  Rys: "Compact SMG · 3 × 1",
+  Struna: "Semi-auto carbine",
+  Vulkán: "Light machine gun · 40 rds",
+  MP5: "Light SMG",
+  M870: "Shotgun",
+  "AK-74M": "Assault rifle",
+  VSS: "Suppressed rifle",
+  SVD: "Marksman rifle with scope",
+};
+
 export function trader() {
-  let gun = primary();
-  let items =
+  const categories =
+    currentLang === "en"
+      ? ["Meds", "Ammo", "Weapons", "Armor", "Mods", "Barter"]
+      : ["Léčení", "Munice", "Zbraně", "Ochrana", "Doplňky", "Směna"];
+  const info = currentLang === "en" ? infoEn : infoCs;
+  const gun = primary();
+  const items =
     [
       ["IFAK", "Tourniquet", "Painkillers"],
       [...ammoTypes, "Frag"],
@@ -55,13 +76,13 @@ export function trader() {
         )
         .map((n) => gun + " " + n),
     ][tab] ?? [];
-  let prices: Record<string, number> = {
+  const prices: Record<string, number> = {
     ...catalog,
     [gun + " Optic"]: 2300,
     [gun + " Suppressor"]: 3100,
     [gun + " Extended"]: 1450,
   };
-  return `<h3>OBCHODNÍK <small>${tab === 4 ? "PRO " + gun : "NÁKUP → SKLAD"}</small></h3><nav>${categories.map((s, i) => "<button data-tab=" + i + ' class="' + (tab === i ? "on" : "") + '">' + s + "</button>").join("")}</nav>
+  return `<h3>${tr("trader")} <small>${tab === 4 ? tr("forGun") + " " + gun : tr("buyToStash")}</small></h3><nav>${categories.map((s, i) => "<button data-tab=" + i + ' class="' + (tab === i ? "on" : "") + '">' + s + "</button>").join("")}</nav>
 <div class=shop>${
     tab === 5
       ? offers
@@ -85,15 +106,16 @@ export function trader() {
                 )
                 .join(" + ") +
               "</small></div><b>" +
-              (locked ? "◆ " + offer.jobs : "Směnit") +
+              (locked ? "◆ " + offer.jobs : tr("barter")) +
               "</b></button>"
             );
           })
           .join("")
       : ""
-  }${items.map((n) => `<button data-buy="${n}" ${save.mods.includes(n) || save.cash < prices[n] ? "disabled" : ""}>${icon(tab === 4 ? gun : n)}<div>${label(n)}<small>${info[n] || (tab === 1 ? "1 zásobník" : "Trvalé vylepšení")}</small></div><b>${save.mods.includes(n) ? "NASAZENO" : "₽ " + prices[n].toLocaleString("cs")}</b></button>`).join("")}
-<p>${tab === 5 ? "Směňuješ věci ze skladu. ◆ značí potřebný počet splněných zakázek." : tab === 4 ? "Doplňky se nasadí automaticky na hlavní zbraň z batohu." : tab === 1 ? "Základní munici dostaneš zdarma. Další balíčky se spotřebují při přebití." : "Kliknutím na řádek koupíš předmět do skladu."}</p><p class=feedback>${feedback}</p></div>`;
+  }${items.map((n) => `<button data-buy="${n}" ${save.mods.includes(n) || save.cash < prices[n] ? "disabled" : ""}>${icon(tab === 4 ? gun : n)}<div>${label(n)}<small>${info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"))}</small></div><b>${save.mods.includes(n) ? tr("equipped") : "₽ " + prices[n].toLocaleString("cs")}</b></button>`).join("")}
+<p>${tab === 5 ? tr("barterHint") : tab === 4 ? tr("modsHint") : tab === 1 ? tr("ammoHint") : tr("buyHint")}</p><p class=feedback>${feedback}</p></div>`;
 }
+
 export function bindShop(refresh: () => void) {
   main.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach(
     (b) =>
@@ -107,21 +129,21 @@ export function bindShop(refresh: () => void) {
     (b) =>
       (b.onclick = () => {
         feedback = exchange(+b.dataset.exchange!)
-          ? "✓ Směna dokončena"
-          : "Chybí předměty nebo místo ve skladu";
+          ? tr("barterOk")
+          : tr("barterFail");
         refresh();
       }),
   );
   main.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach(
     (b) =>
       (b.onclick = () => {
-        let n = b.dataset.buy!,
+        const n = b.dataset.buy!,
           price =
             catalog[n] ??
             (n.endsWith("Optic") ? 2300 : n.endsWith("Extended") ? 1450 : 3100);
         if (!catalog[n]) save.mods.push(n);
         else if (!put(save.stash, 10, n)) {
-          feedback = "Sklad je plný";
+          feedback = tr("stashFull");
           refresh();
           return;
         }

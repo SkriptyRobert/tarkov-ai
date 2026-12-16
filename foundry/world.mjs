@@ -42,18 +42,38 @@ export async function initialize() {
           );
         s.fragmentShader =
           "varying vec3 roadWorld;uniform sampler2D planar,rainNoise;uniform mat4 mirrorVP;\n" +
-          s.fragmentShader.replace(
-            "#include <opaque_fragment>",
-            `
+          s.fragmentShader
+            .replace(
+              "#include <map_fragment>",
+              `
+#include <map_fragment>
+vec2 roadCoord=roadWorld.xz;
+vec3 patina=texture2D(rainNoise,roadCoord*.053).rgb;
+float axis=abs(roadCoord.x);
+float axial=1.-smoothstep(7.92,8.,axis);
+float grind=texture2D(map,vMapUv*2.7).g;
+float wear=smoothstep(.011,.09,grind+.092*(patina.g-.5));
+float wheelPath=abs(abs(axis-3.42+.19*(patina.r-.5))-1.);
+float rubber=(1.-smoothstep(.085,.42,wheelPath))*axial;
+float center=(1.-smoothstep(.057,.104,axis))*step(3.,mod(roadCoord.y,6.));
+float edge=(1.-smoothstep(.045,.095,abs(axis-7.03)))*step(11.,abs(roadCoord.y-49.));
+float paint=(center+edge)*axial*wear;
+diffuseColor.rgb*=.79+.44*patina.r-.31*rubber;
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.39,.34,.23),vec3(.49,.32,.078),center),paint*.72);
+`,
+            )
+            .replace(
+              "#include <opaque_fragment>",
+              `
 vec3 dir=normalize(cameraPosition-roadWorld);
 vec4 st=mirrorVP*vec4(roadWorld,1.);
 vec3 rip=texture2D(rainNoise,roadWorld.xz*.19).rgb;
-float puddle=smoothstep(.35,.64,texture2D(rainNoise,roadWorld.xz*.055).r+.13*(rip.r-.5));
+float puddle=(1.-.78*paint)*smoothstep(.35,.64,texture2D(rainNoise,roadWorld.xz*.055).r+.13*(rip.r-.5));
 vec3 reflectedRoad=textureLod(planar,clamp(st.xy/st.w*.5+.5+(rip.rg-.5)*.011,.002,.998),1.85).rgb;
 float grazing=.021+.979*pow(1.-clamp(dir.y,0.,1.),5.);
 outgoingLight=mix(outgoingLight,reflectedRoad*vec3(.69,.66,.59)/(1.+reflectedRoad*.25),grazing*puddle*.74);
 #include <opaque_fragment>`,
-          );
+            );
       };
     }
 
