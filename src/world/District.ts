@@ -1,3 +1,4 @@
+import { storefront, sideLights } from "./Architecture";
 import { roads } from "./Land";
 export { roads } from "./Land";
 import { railway } from "./Railway";
@@ -19,13 +20,13 @@ function depot(x: number, z: number, name: string, layers: number) {
   p(x, 0.005, z, 16, 0.04, 12, "stone");
   for (let s of [-1, 1]) {
     w(x + s * 7.9, h / 2, z, 0.24, h, 12, k);
-    for (let j of [-1, 1]) w(x + j * 5, 1.8, z + s * 6, 6, 3.6, 0.24, k);
+    storefront(x, z, s, k);
     w(x, 3.25, z + s * 6, 4, 0.7, 0.24, "steel");
     if (layers > 1) w(x, (h + 3.6) / 2, z + s * 6, 16, h - 3.6, 0.25, k);
     for (let f = 0; f < layers; f++) {
-      p(x, 3.55 + f * 3.6, z, 16.55, 0.24, 12.6, "stone");
+      if (s === 1) p(x, 3.55 + f * 3.6, z, 16.55, 0.24, 12.6, "stone");
       for (let i = -2; i <= 2; i++) {
-        if (!i && !f) continue;
+        if (!f) continue;
         let a = x + i * 3.05,
           b = 2 + f * 3.6,
           c = z + s * 6.16;
@@ -42,26 +43,13 @@ function depot(x: number, z: number, name: string, layers: number) {
           );
         p(a, b + 0.4, c + s * 0.12, 2.14, 0.08, 0.08, dark);
         p(a, b - 0.91, c, 2.33, 0.12, 0.44, "stone");
-        if (!f)
-          for (let t = -2; t <= 2; t++)
-            p(a + t * 0.38, b, c + s * 0.19, 0.035, 1.8, 0.05, "gun");
+        p(a, b + 0.93, c, 2.42, 0.09, 0.43, "frame");
       }
-      for (let j of [-4, 0, 4]) {
-        p(x + s * 8.06, 2 + f * 3.6, z + j, 0.16, 1.74, 2.7, dark);
-        for (let i of [-1, 1])
-          p(
-            x + s * 8.16,
-            2 + f * 3.6,
-            z + j + i * 0.64,
-            0.09,
-            1.49,
-            1.19,
-            glass,
-          );
-      }
+      for (const j of [-4, 0, 4])
+        sideLights(x + s * 8.08, z + j, 2 + f * 3.6, s, 2.7);
     }
     p(x + s * 7.65, h / 2, z + 6.25, 0.18, h, 0.18, "gun", "round");
-    p(x + s * 1.98, 1.48, z + 6.2, 0.19, 2.96, 0.21, ochre);
+    p(x + s * 7.66, h / 2, z - 6.21, 0.16, h, 0.16, "rust", "round");
     p(x + s * 5, 0.43, z + 6.14, 6, 0.86, 0.12, layers % 2 ? dark : "#47635e");
   }
   sign(x, 3.51, z + 6.38, 4.7, 1, name, layers === 2 ? "#883c28" : "#2f4848");

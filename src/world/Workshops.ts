@@ -1,3 +1,4 @@
+import { gate, sideLights } from "./Architecture";
 import * as T from "three";
 import { scene } from "../engine/Renderer";
 import { part as p, wall as w, sign } from "./PropsFactory";
@@ -43,6 +44,9 @@ export function workshops() {
     p(x, 0.007, z, 22, 0.035, 16, "stone");
     p(x, h, z, 22.8, 0.22, 16.9, "steel");
     for (const s of [-1, 1]) {
+      gate(x, z + s * 7.9, s, s === 1 ? 3 : 1.45, 3.45);
+      for (const j of [-5, 0, 5])
+        sideLights(x + s * 11.06, z + j, h - 1.6, s, 4.35);
       w(x + 10.9 * s, h / 2, z, 0.24, h, 16, "brick");
       for (const j of [-1, 1]) {
         const width = s === 1 ? 8 : 9.55;
@@ -267,5 +271,3 @@ export function workshops() {
   place("portable_generator", 36, -6, -12);
   place("old_military_compressor", 6, -5, -30);
 }
-
-

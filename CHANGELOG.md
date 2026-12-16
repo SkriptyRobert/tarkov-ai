@@ -7,6 +7,11 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Vylepšeno
+- Hlavní menu má vlastní dvoubarevnou ilustraci slévárny, plakátovou typografii a nové ovládání. Úkryt přebírá barvy a navigační prvky.
+- Sklady mají průhledná přízemní okna s ocelovými rámy, parapety a otevřená vrata. Dílny dostaly boční pásy oken a vrata.
+- Kancelář v hale je nově velín s přístrojovým pultem, třemi displeji a posuvnými dveřmi, které se po odemčení klíčem otevřou.
+
 ---
 
 ## [0.3.0] - 2026-12-16
@@ -83,3 +88,5 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
   - Realistická akustika kroků (sprint, chůze, přikrčení, přetížení) a odstupňovaná reakce na vzdálenou střelbu.
   - Reakce na nefatální zásah, upozornění okolních spojenců při pádu kolegy, zásobník a přebíjení v krytu, vykukování (`PEEK`), týmové obcházení (`FLANK`) a prohledávání poslední známé pozice (`SEARCH`).
 - **Hitboxy (`src/gameplay/Ballistics.ts`)**: Přizpůsobení výšky zásahu a headshot prahu při přikrčení AI v krytu.
+
+
