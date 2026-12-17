@@ -9,6 +9,19 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.3.4] - 2026-12-17
+
+### Přidáno
+- **Automatický deploy na itch.io (`.github/workflows/deploy.yml`)**:
+  - Do workflow přidán krok `butler push ./dist bertsoftware/sever-17-foundry:html5` při každém buildu na `main` (vyžaduje secret `BUTLER_API_KEY` v repozitáři; pokud není nastaven, bezpečně se přeskočí bez ovlivnění GitHub Pages).
+
+### Technické
+- **Úklid repozitáře a rozšířený `.gitignore`**:
+  - Rozšířen [.gitignore](.gitignore) o `qa/`, `*.tsbuildinfo`, zálohy Blenderu (`*.blend1`, `*.blend2`, `*.blend@`), `.env*`, OS a editorové soubory (`.DS_Store`, `Thumbs.db`, `.vscode/`, `.idea/`).
+  - Odstraněny ze sledování testovací snímky `qa/` (130 souborů, ~24,7 MB), nesouvisející soubory v kořenu (`Ostrov.blend`, `Ostrov.png`, `Ostrov.py`, `Riftwood_Shrine.blend`, `test.png`), zastaralý kořenový skript `check.mjs` a lokální soubory `*.log`.
+
+---
+
 ## [0.3.3] - 2026-12-16
 
 ### Vylepšeno
