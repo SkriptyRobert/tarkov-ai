@@ -36,7 +36,7 @@ Tento dokument definuje závazný postup pro AI agenty i vývojáře při jakék
 
 ### Styl commitů
 - Prefixy: `feat:`, `ai:`, `fix:`, `world:`, `perf:`, `refactor:`, `docs:`.
-- Nikdy necommitovat `node_modules/`, `dist/`, `.npm-cache/`, `.asset-cache/`, `*.log` ani dočasné snímky `qa/foundry/*.jpg` generované testy (před commitem je vrať přes `git checkout -- qa/`).
+- Nikdy necommitovat `node_modules/`, `dist/`, `.npm-cache/`, `.asset-cache/`, `*.log`, zálohy Blenderu ani generované snímky v `qa/` (vše je ošetřeno v `.gitignore`).
 
 ---
 

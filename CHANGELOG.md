@@ -7,6 +7,11 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Technické
+- **Úklid repozitáře a rozšířený `.gitignore`**:
+  - Rozšířen [.gitignore](.gitignore) o `qa/`, `*.tsbuildinfo`, zálohy Blenderu (`*.blend1`, `*.blend2`, `*.blend@`), `.env*`, OS a editorové soubory (`.DS_Store`, `Thumbs.db`, `.vscode/`, `.idea/`).
+  - Odstraněny ze sledování testovací snímky `qa/` (130 souborů, ~24,7 MB), nesouvisející soubory v kořenu (`Ostrov.blend`, `Ostrov.png`, `Ostrov.py`, `Riftwood_Shrine.blend`, `test.png`), zastaralý kořenový skript `check.mjs` a lokální soubory `*.log`.
+
 ---
 
 ## [0.3.3] - 2026-12-16
