@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.3.4] - 2026-12-17
+
 ### Přidáno
 - **Automatický deploy na itch.io (`.github/workflows/deploy.yml`)**:
   - Do workflow přidán krok `butler push ./dist bertsoftware/sever-17-foundry:html5` při každém buildu na `main` (vyžaduje secret `BUTLER_API_KEY` v repozitáři; pokud není nastaven, bezpečně se přeskočí bez ovlivnění GitHub Pages).
