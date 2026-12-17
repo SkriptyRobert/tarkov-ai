@@ -1,4 +1,4 @@
-name: Deploy Sever 17 to GitHub Pages
+name: Deploy Sever 17 to Pages & itch.io
 
 on:
   push:
@@ -44,6 +44,19 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+      - name: Setup Butler CLI
+        uses: remarkablegames/setup-butler@v3
+
+      - name: Push to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "Skipping itch.io deploy: BUTLER_API_KEY secret is not configured yet."
+            exit 0
+          fi
+          butler push ./dist bertsoftware/sever-17-foundry:html5 --userversion "${GITHUB_SHA::7}"
 
   deploy:
     environment:

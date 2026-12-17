@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Přidáno
+- **Automatický deploy na itch.io (`.github/workflows/deploy.yml`)**:
+  - Do workflow přidán krok `butler push ./dist bertsoftware/sever-17-foundry:html5` při každém buildu na `main` (vyžaduje secret `BUTLER_API_KEY` v repozitáři; pokud není nastaven, bezpečně se přeskočí bez ovlivnění GitHub Pages).
+
 ### Technické
 - **Úklid repozitáře a rozšířený `.gitignore`**:
   - Rozšířen [.gitignore](.gitignore) o `qa/`, `*.tsbuildinfo`, zálohy Blenderu (`*.blend1`, `*.blend2`, `*.blend@`), `.env*`, OS a editorové soubory (`.DS_Store`, `Thumbs.db`, `.vscode/`, `.idea/`).
