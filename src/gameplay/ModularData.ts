@@ -414,6 +414,8 @@ export function buildWeaponObject(
   ignoreStock = false,
 ): T.Group {
   const gun = prefab(asset);
+  const irons = gun.getObjectByName("iron_sights");
+  if (irons) irons.visible = !loadout.optic;
   const defStock = gun.getObjectByName("default_stock");
   const hasCustomStock =
     !ignoreStock && !!loadout.stock && !!gun.getObjectByName("mount_stock");

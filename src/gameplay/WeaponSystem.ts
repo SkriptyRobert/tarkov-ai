@@ -74,11 +74,11 @@ export function equip(first = true, reset = false) {
   const wStats = weaponStats(lo);
   const gStats = soldierStats(effectiveGear());
 
-  g.optic = !!lo.optic || i === 5;
+  g.optic = !!lo.optic;
   g.quiet = i === 4 || wStats.quiet;
   g.grip = !!lo.grip;
-  g.magnified = wStats.magnified || (i === 5 && !lo.optic);
-  g.fov = i === 5 && !lo.optic ? 19 : wStats.fov;
+  g.magnified = wStats.magnified;
+  g.fov = wStats.fov;
   g.adsMult = wStats.adsMult * (1 + gStats.ergo * 0.006);
   g.recoilMult = wStats.recoilMult;
   g.hipSpread = wStats.hipSpreadMult;
@@ -132,9 +132,9 @@ export function equip(first = true, reset = false) {
         ? 0.025
         : opticDef.id === "rds_holo"
           ? 0.031
-          : opticDef.magnified
-            ? 0.042
-            : 0.039) * opticScale;
+          : opticDef.id === "rds_tube"
+            ? 0.039
+            : 0.042) * opticScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
     adsZ = Math.min(0.025, -0.34 - wp.z);
@@ -144,9 +144,10 @@ export function equip(first = true, reset = false) {
       adsDot.visible = false;
     }
   } else {
-    const railTop = ((opticSock?.position.y ?? 0) + art.position.y) * viewScale;
+    // PM has integral irons. Long guns carry an authored sight-line marker.
+    const line = art.getObjectByName("sight_line");
     adsX = 0;
-    adsY = -(railTop + 0.012);
+    adsY = -((line?.position.y ?? 0.129) + art.position.y) * viewScale;
     adsZ = i === 0 ? 0.04 : 0;
   }
 
@@ -192,7 +193,9 @@ export function weapon(dt: number, shoot: () => void) {
     }
   }
   const adsRate = Math.max(8, 15 * g.adsMult);
-  g.ads += (+(g.aim && !g.reload && !med.heal) - g.ads) * dt * adsRate;
+  g.ads +=
+    (+(g.aim && !g.reload && !med.heal) - g.ads) * Math.min(1, dt * adsRate);
+  if (g.ads > 0.999) g.ads = 1;
   if (g.ads < 0.001) g.ads = 0;
   if (adsDot) adsDot.visible = g.ads > 0.52;
 
