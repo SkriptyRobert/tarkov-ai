@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.5.0] - 2026-12-18
+
 ### Opraveno
 - Zeštíhlená ramena pod animovanými rukávy, kompaktnější MP5 s novým úchopem a souvislé předpažbí M4A1.
 - Ramenní díly bundy zůstávají na trupu při výměně paží v dílně a v raidu.
