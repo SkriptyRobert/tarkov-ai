@@ -157,7 +157,7 @@ export async function loadAssets() {
             if (
               (folder === "weapons" || folder === "attachments") &&
               !mat.map &&
-              !/glass|lens|reticle|fiber/i.test(mat.name)
+              !/glass|lens|reticle|fiber|baffle/i.test(mat.name)
             ) {
               const stock =
                 o.parent?.name === "default_stock" ||
@@ -220,15 +220,24 @@ export async function loadAssets() {
               /lens|glass/i.test(o.material?.name || "")
             ) {
               o.material.transparent = true;
-              o.material.color.setHex(0x489eaa);
-              o.material.metalness = 0.12;
-              o.material.envMapIntensity = 0.8;
-              o.material.opacity = 0.12;
+              o.material.color.setHex(0x326874);
+              o.material.metalness = 0.05;
+              o.material.envMapIntensity = 0.08;
+              o.material.opacity = 0.032;
               o.material.side = T.FrontSide;
               o.material.forceSinglePass = true;
               o.material.depthWrite = false;
-              o.material.roughness = 0.06;
+              o.material.roughness = 0.14;
               o.castShadow = false;
+            }
+            if (
+              folder === "attachments" &&
+              /baffle/i.test(o.material?.name || "")
+            ) {
+              o.material.color.setHex(0x08090b);
+              o.material.metalness = 0;
+              o.material.roughness = 0.98;
+              o.material.envMapIntensity = 0.02;
             }
             for (const tex of [o.material.map, o.material.normalMap])
               if (tex)

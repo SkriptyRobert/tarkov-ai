@@ -9,6 +9,20 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.5.1] - 2026-12-18
+
+### Opraveno
+- **Sklíčko u `2× Prism` a výzbroj bosse Předáka (`WeaponSystem.ts`, `EnemyAI.ts`, `Patrols.ts`)**: průměr průhledového sklíčka u `2× Prism` zvětšen tak, aby přiléhalo až k černému okraji tubusu bez vnitřní kruhové hrany; opraven index výzbroje bosse **Předáka** (`Vulkán` + `Armor III` + `Helma Altyn`).
+- **Optika `2× Prism` (`optic_2x_prism.glb`, `AssetManager.ts`, `WeaponSystem.ts`)**: odstraněno Z-fighting problikávání uvnitř tubusu, zvětšen průměr průhledu, opravena poloha oka (eye relief) i matný černý vnitřek bez vlnité kovové textury a sjednoceno čisté antireflexní sklo objektivu bez čelního zásahu montáže.
+- **Plovoucí artefakt na `VSS` (`night.glb`)**: odstraněny zbloudilé oddělené plošky nad závěrem a zadní hledí je usazeno přímo na pouzdro závěru.
+- **Optiky `4× ACOG` a `1–6× LPVO`**: sjednocená geometrie bez překrývajících se stěn v dutině a matný černý vnitřek.
+
+### Vylepšeno
+- **Náhodné spawny bosse Předáka (`Patrols.ts`)**: Předák se strážnými se v každém raidu náhodně objevuje v jednom ze tří sektorů — **v hale**, **v podzemí pod halou** nebo **v bunkru** — a vyhrazená zóna mu nekonfliktně patří bez překryvu s okolními Scavy.
+- **Přepracované 3D modely a ikony pro granát, IFAK a škrtidlo**: nové detailní modely a vyrenderované inventářové ikony pro **tříštivý granát (`frag_grenade.glb`)**, taktické pouzdro **IFAK (`ifak_medkit.glb`)** se zipem, MOLLE vazbou a 3D křížem a bojové škrtidlo **CAT Gen7 (`tourniquet.glb`)** s kovovým vratidlem a červeným páskem TIME.
+
+---
+
 ## [0.5.0] - 2026-12-18
 
 ### Opraveno
