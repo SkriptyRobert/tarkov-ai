@@ -1,4 +1,5 @@
 import { Item, put, guns, catalog, size } from "./GridInventory";
+import { ARMOR_SPECS } from "./CombatMath";
 import {
   GEAR_DEFS,
   type SoldierGear,
@@ -20,6 +21,8 @@ type Save = {
   mods: string[];
   loadouts?: Record<string, WeaponLoadout>;
   gear?: SoldierGear;
+  gearDur?: Record<string, number>;
+  ammoPref?: Record<string, string>;
   ownedGear?: string[];
   night: boolean;
   high: boolean;
@@ -53,6 +56,8 @@ for (const def of Object.values(WEAPON_MODS)) catalog[def.id] = def.price;
 save.mods ??= [];
 if (!save.loadouts) save.loadouts = {};
 if (!save.gear) save.gear = { vest: "vest_plate", pack: "pack_assault" };
+if (!save.gearDur) save.gearDur = {};
+if (!save.ammoPref) save.ammoPref = {};
 if (!save.ownedGear) save.ownedGear = ["pack_assault"];
 // Migrate legacy "<gun> Optic"/"Suppressor"/"Foregrip" mods cleanly
 if (!save.physicalKit)
@@ -156,6 +161,47 @@ export function getLoadout(gunName: string): WeaponLoadout {
 }
 export function effectiveGear(): SoldierGear {
   return { ...save.gear };
+}
+export function getGearDur(id?: string): number {
+  if (!id || !ARMOR_SPECS[id]) return 0;
+  const max = ARMOR_SPECS[id].maxDur;
+  const stored = save.gearDur?.[id];
+  return stored === undefined ? max : Math.max(0, Math.min(max, stored));
+}
+export function setGearDur(id: string | undefined, dur: number) {
+  if (!id || !ARMOR_SPECS[id]) return;
+  (save.gearDur ??= {})[id] = Math.max(
+    0,
+    Math.min(ARMOR_SPECS[id].maxDur, dur),
+  );
+}
+export function gearRepairCost(): number {
+  let total = 0;
+  for (const id of [save.gear?.helmet, save.gear?.vest]) {
+    if (!id || !ARMOR_SPECS[id]) continue;
+    const missing = ARMOR_SPECS[id].maxDur - getGearDur(id);
+    if (missing > 0.05) {
+      total += Math.ceil(missing * ARMOR_SPECS[id].repairCostPerPt);
+    }
+  }
+  return total;
+}
+export function repairAllGear(): boolean {
+  const cost = gearRepairCost();
+  if (cost <= 0 || save.cash < cost) return false;
+  save.cash -= cost;
+  for (const id of [save.gear?.helmet, save.gear?.vest]) {
+    if (id && ARMOR_SPECS[id]) setGearDur(id, ARMOR_SPECS[id].maxDur);
+  }
+  persist();
+  return true;
+}
+export function getAmmoPref(gunName: string): string | undefined {
+  return save.ammoPref?.[gunName];
+}
+export function setAmmoPref(gunName: string, ammoName: string) {
+  (save.ammoPref ??= {})[gunName] = ammoName;
+  persist();
 }
 export function available(name: string, raid = false) {
   return (
@@ -315,6 +361,8 @@ export function finish(win: boolean) {
       }
     }
   } else {
+    for (const id of [save.gear?.helmet, save.gear?.vest])
+      if (id && save.gearDur) delete save.gearDur[id];
     save.gear = {};
     save.loadouts = {};
   }

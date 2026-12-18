@@ -26,6 +26,7 @@ import {
   GEAR_LIST,
 } from "../gameplay/ModularData";
 import { icon, itemLabel, main } from "./InventoryUI";
+import { AMMO_SPECS } from "../gameplay/CombatMath";
 import { currentLang, tr } from "./I18n";
 
 let tab = 2,
@@ -159,6 +160,18 @@ export function trader() {
           save.stash.some((a) => a.name === n));
       const isGunPrimary = n === gun;
 
+      const ammoSpec = AMMO_SPECS[n];
+      const tierLabel = ammoSpec
+        ? ammoSpec.tier === "flesh"
+          ? "Flesh"
+          : ammoSpec.tier === "ap"
+            ? "AP"
+            : "Balanced"
+        : "";
+      const ammoDesc = ammoSpec
+        ? `${tierLabel} · Pen ${ammoSpec.pen} · ${ammoSpec.hpMult.toFixed(2)}× HP`
+        : undefined;
+
       const sub = mdef
         ? isEn
           ? mdef.descEn
@@ -167,7 +180,7 @@ export function trader() {
           ? isEn
             ? gdef.descEn
             : gdef.descCs
-          : info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
+          : ammoDesc || info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
 
       const rightBadge =
         isModEquipped || isGearEquipped || isGunPrimary

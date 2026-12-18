@@ -7,6 +7,16 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Přidáno
+- **3zónové hitboxy a oddělená výdrž zbroje (`CombatMath.ts`, `Ballistics.ts`, `MedicalSystem.ts`, `EnemyAI.ts`)**: samostatné zásahové zóny **hlava/helma (`2.2×`)**, **trup/vesta (`1.0×`)** a **nechráněné končetiny (`0.7×`)** s výpočtem penetrace vs. efektivní třídy zbroje a degradací výdrže pro hráče i všechny AI (včetně **Altynu** a **Heavy Armor** u Předáka).
+- **3 úrovně munice a vlastní ikony (`Arsenal.ts`, `GridInventory.ts`, `InventoryUI.ts`, `ammo_{flesh,balanced,ap}.glb`)**: každá ráže má munici **Flesh** (nízká penetrace, vysoké poškození těla / broky), **Balanced** (univerzální / jednotná střela pro M870) a **AP** (průbojná), s výběrem aktivní munice v batohu a novými barevně rozlišenými 3D modely i ikonami krabiček.
+- **Trvalá výdrž a opravy zbroje (`GameState.ts`, `FieldEquipment.ts`, `HideoutUI.ts`)**: poškození helmy a vesty se přenáší z raidu do Úkrytu s možností opravy za rubly.
+- **Odměny za eliminaci při extrakci (`Contracts.ts`)**: vyplacení bonusu za eliminované Scavy (`750 ₽`), Strážné (`1 800 ₽`) a Předáka (`8 500 ₽`) při úspěšné evakuaci.
+
+### Vylepšeno
+- **AI stavový automat a Boss Předák (`BossAI.ts`, `EnemyAI.ts`)**: přidány taktiky **`RETREAT`** a **`HEAL`** za krytem při poklesu HP, doplnění zásobníku po přebití, reálný zvuk zbraně podle výbavy AI a agresivnější Předák (`240 HP`, vyšší přesnost i dávky, rádiové varování před útokem, spravedlivá reakční prodleva a vyváženější tabulka kořisti).
+- **Ekonomické vyvážení (`GridInventory.ts`, `ModularData.ts`, `Sites.ts`)**: upraveny ceny léčení, zbrojí Lv 1–3 i průbojné munice oproti zvýšeným odměnám za zakázky a noční bonus (`+4 000 ₽`).
+
 ---
 
 ## [0.5.1] - 2026-12-18

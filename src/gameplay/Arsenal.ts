@@ -10,7 +10,7 @@ export const arsenal = [
     power: 25,
     tone: 220,
     auto: false,
-    ammo: ["9×18 PM"],
+    ammo: ["9×18 SP", "9×18 PM", "9×18 PBM"],
   },
   {
     name: "MP5",
@@ -22,7 +22,7 @@ export const arsenal = [
     power: 28,
     tone: 250,
     auto: true,
-    ammo: ["9×19 AP", "9×19 PST"],
+    ammo: ["9×19 HP", "9×19 PST", "9×19 AP"],
   },
   {
     name: "M870",
@@ -34,7 +34,7 @@ export const arsenal = [
     power: 17,
     tone: 109,
     auto: false,
-    ammo: ["12g Buckshot"],
+    ammo: ["12g Buckshot", "12g Slug", "12g AP-20"],
   },
   {
     name: "AK-74M",
@@ -46,7 +46,7 @@ export const arsenal = [
     power: 43,
     tone: 155,
     auto: true,
-    ammo: ["5.45×39 BP", "5.45×39 PS"],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "VSS",
@@ -58,7 +58,7 @@ export const arsenal = [
     power: 56,
     tone: 190,
     auto: true,
-    ammo: [],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "SVD",
@@ -70,7 +70,7 @@ export const arsenal = [
     power: 120,
     tone: 126,
     auto: false,
-    ammo: [],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "Rys",
@@ -82,7 +82,7 @@ export const arsenal = [
     power: 24,
     tone: 290,
     auto: true,
-    ammo: ["9×19 AP", "9×19 PST"],
+    ammo: ["9×19 HP", "9×19 PST", "9×19 AP"],
   },
   {
     name: "Struna",
@@ -94,7 +94,7 @@ export const arsenal = [
     power: 67,
     tone: 172,
     auto: false,
-    ammo: ["5.45×39 BP", "5.45×39 PS"],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "Vulkán",
@@ -106,7 +106,7 @@ export const arsenal = [
     power: 39,
     tone: 118,
     auto: true,
-    ammo: ["5.45×39 BP", "5.45×39 PS"],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "AKM",
@@ -118,7 +118,7 @@ export const arsenal = [
     power: 52,
     tone: 138,
     auto: true,
-    ammo: ["5.45×39 BP", "5.45×39 PS"],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
   {
     name: "M4A1",
@@ -130,7 +130,7 @@ export const arsenal = [
     power: 44,
     tone: 162,
     auto: true,
-    ammo: ["5.45×39 BP", "5.45×39 PS"],
+    ammo: ["5.45×39 HP", "5.45×39 PS", "5.45×39 BP"],
   },
 ];
 export const gunModels = Object.fromEntries(

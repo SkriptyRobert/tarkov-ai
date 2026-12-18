@@ -1,14 +1,12 @@
 import { arsenal } from "./Arsenal";
+import { AMMO_SPECS } from "./CombatMath";
 import { currentLang } from "../ui/I18n";
 export type Item = { name: string; x: number; y: number; r: boolean };
 export const guns = arsenal.map((a) => a.name);
 export const catalog: Record<string, number> = {
-  "5.45×39 PS": 650,
-  "5.45×39 BP": 1750,
-  "9×18 PM": 350,
-  "9×19 PST": 550,
-  "9×19 AP": 1350,
-  "12g Buckshot": 625,
+  ...Object.fromEntries(
+    Object.entries(AMMO_SPECS).map(([name, spec]) => [name, spec.price]),
+  ),
   Roubly: 2500,
   Dolary: 4200,
   Bitcoin: 46000,
@@ -20,21 +18,21 @@ export const catalog: Record<string, number> = {
   Konzerva: 480,
   ...Object.fromEntries(arsenal.map((a) => [a.name, a.price])),
   "Kurýrní kufr": 5200,
-  "Armor I": 3100,
-  "Armor II": 6300,
-  "Armor III": 9800,
-  "Helmet I": 1400,
-  "Helmet II": 3800,
-  "Helmet III": 7400,
+  "Armor I": 3200,
+  "Armor II": 7800,
+  "Armor III": 14500,
+  "Helmet I": 1800,
+  "Helmet II": 4600,
+  "Helmet III": 9800,
   "Pack Sling": 1200,
   "Pack Assault": 2900,
   "Pack Raid": 5600,
   NVG: 4800,
-  Frag: 900,
-  IFAK: 850,
-  Tourniquet: 350,
-  Painkillers: 480,
-  AP: 1900,
+  Frag: 1100,
+  IFAK: 2200,
+  Tourniquet: 850,
+  Painkillers: 1100,
+  AP: 4200,
   Watch: 6100,
   GPU: 26000,
   "Office key": 2000,
@@ -101,14 +99,7 @@ export function weight(g: Item[]) {
   );
 }
 
-export const ammoTypes = [
-  "9×18 PM",
-  "9×19 PST",
-  "12g Buckshot",
-  "5.45×39 PS",
-  "9×19 AP",
-  "5.45×39 BP",
-];
+export const ammoTypes = Object.keys(AMMO_SPECS);
 export function label(n: string) {
   if (currentLang === "en") {
     const enMap: Record<string, string> = {
