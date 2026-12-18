@@ -7,11 +7,21 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Opraveno
+- **Jednotný viewmodel zbraní bez překrývání a oprava náhledu u obchodníka (`WeaponSystem.ts`, `foundry/world.mjs`, `style.css`)**:
+  - Odstraněna kolize starého procedurálního pohledu `hero.mjs` / `ViewArt` iron-sightů přes nové `.glb` zbraně (`useHero(false)` a kompletní vykreslování všech zbraní `PM`, `MP5`, `M870`, `AK-74M`, `M4A1`, `AKM`, `SVD`, `VSS`, `Rys`, `Struna`, `Vulkán` čistě přes `.glb` sockety).
+  - Odstraněny staré hranaté fallback modely postav i zbraní; chybějící assety hlásí explicitní chybu v [AssetManager.ts](src/world/AssetManager.ts).
+  - Opraven rozvrh položek v [TraderUI.ts](src/ui/TraderUI.ts) a [style.css](src/style.css); v obchodníkovi jsou nyní odemčené a koupitelné všechny základní zbraně, výstroj i doplňky.
+
 ### Přidáno
-- **Modulární modely vojáků a modulární doplňky zbraní přes Blender MCP**:
-  - Vytvořen low-poly modulární model taktického vojáka ([modular_soldier.glb](public/assets/models/characters/modular_soldier.glb), `1 712` polys, `219 kB`) s oddělenými sloty výstroje (`head_beanie`, `head_cap`, `head_helmet_nvg`, `head_altyn`, `rig_light`, `rig_plate`, `rig_heavy`, `pack_sling`, `pack_tac`, `pack_tanks`, `gear_kneepad_L/R`, `gear_holster`), zachovanou hierarchií animovaných končetin (`legL`, `legR`, `armL`, `armR`) a 4 procedurálními texturami maskování (`woodland`, `urban`, `desert`, `flannel` v [ProceduralTextures.ts](src/engine/ProceduralTextures.ts), variace dle role a raidu v [EnemyAI.ts](src/gameplay/EnemyAI.ts)).
-  - Přidány 3D modely doplňků zbraní ze Sketchfab CC-BY optimalizované v Blenderu (`att_optic.glb`, `att_suppressor.glb`, `att_grip.glb`, `att_laser.glb`) s vyrenderovanými ikonami (`scripts/icons.mjs`, [InventoryUI.ts](src/ui/InventoryUI.ts)).
-  - Rozšířen systém doplňků ([WeaponSystem.ts](src/gameplay/WeaponSystem.ts), [Ballistics.ts](src/gameplay/Ballistics.ts), [TraderUI.ts](src/ui/TraderUI.ts), [GridInventory.ts](src/gameplay/GridInventory.ts)) o **Přední rukojeť (`Foregrip`, `1 850 ₽`, −32 % zpětný ráz)** a **Laserový modul (`Laser`, `1 600 ₽`, −32 % rozptyl při střelbě od boku)** s 3D montáží na těla zbraní v pohledu z první osoby.
+- **Modulární zbraňový systém se sockety a 3D dílna (`ModularData.ts`, `WorkbenchUI.ts`, `HideoutUI.ts`)**:
+  - Přidána karabina **`M4A1 / AR-15`** ([m4a1.glb](public/assets/models/weapons/m4a1.glb)), nová brokovnice **`M870`** ([m870.glb](public/assets/models/weapons/m870.glb)) a realistické modely všech zbývajících zbraní s Picatinny lištami, oddělitelnou pažbou (`default_stock`) a sockety `mount_optic`, `mount_grip`, `mount_stock`, `mount_muzzle`.
+  - Vytvořena kompletní sada modulárních doplňků (`3×` kolimátor `rds_*`, `3×` optika `optic_2x_prism / 4x_acog / 6x_lpvo`, `3×` rukojeť `grip_*`, `3×` pažba `stock_*`, `att_suppressor`) s průhlednými skly zaměřovačů, dynamickým FOV zoomem, posunem kamery na osu zaměřovače při ADS a reálnými modifikátory ergonomie a zpětného rázu.
+  - Přidána nová záložka **`Dílna & Výstroj`** ([WorkbenchUI.ts](src/ui/WorkbenchUI.ts)) s otáčecím 3D náhledem zbraně i vojáka, výběrem slotů a živými ukazateli statistik (`Ergonomie`, `Tlumení zpětného rázu`, `Ochrana`, `Kapacita batohu`).
+- **Realistický modulární voják a systém výstroje (`tactical_soldier.glb`, `gear/*.glb`, `EnemyAI.ts`, `GridInventory.ts`)**:
+  - Nahrazeny staré modely postav realisticky proporčním taktickým vojákem ([tactical_soldier.glb](public/assets/models/characters/tactical_soldier.glb)) se sockety `socket_head`, `socket_torso`, `socket_back`, `socket_hand_r` a anatomickým dělením končetin.
+  - Přidány 3 varianty pro každý slot výstroje: **3× helmy** (`helmet_beanie`, `helmet_fast`, `helmet_altyn`), **3× taktické vesty** (`vest_light`, `vest_plate`, `vest_heavy`) a **3× batohy** s dynamickou velikostí mřížky inventáře (`4×4`, `6×6`, `8×6`).
+  - Scavové, stráže i boss v raidu nosí náhodné kombinace nové výstroje a při eliminaci zanechávají přesně ty kusy výstroje a zbraň, které mají vizuálně nasazené.
 - **Realistická benzinová pumpa (`АЗС • КАРСК-92`), Poly Haven rekvizity a nová zbraň `AKM` přes Blender MCP**:
   - Vytvořen a optimalizován 3D model výdejního stojanu paliva ([fuel_pump.glb](public/assets/models/props/fuel_pump.glb), `1 592` polys, `147 kB`) s hadicí a pistolí, doplněný v [MapBuilder.ts](src/world/MapBuilder.ts) a [AssetManager.ts](src/world/AssetManager.ts) o betonové ostrůvky, ochranné patníky, ocelové nosníky přístřešku, operátorskou budku (`КАССА • АЗС 04`), cenový totem (`АИ-92 / АИ-95 / ДТ`) a CC0 rekvizity z Poly Haven (`propane_tank.glb`, `metal_jerrycan_green.glb`).
   - Přidána útočná puška **`AKM`** ([akm.glb](public/assets/models/weapons/akm.glb), `5 492` polys, `448 kB`) sladěná s rukama v pohledu z první osoby ([Arsenal.ts](src/gameplay/Arsenal.ts), [TraderUI.ts](src/ui/TraderUI.ts), [EnemyAI.ts](src/gameplay/EnemyAI.ts)) a vyrenderovány ikony `akm.png` a `fuel_pump.png` přes `scripts/icons.mjs`.

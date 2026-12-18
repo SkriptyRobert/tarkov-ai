@@ -8,18 +8,35 @@ import { add, targets } from "./Interactables";
 const manifest = {
   vehicles: { soviet_sedan_wreck: 4.32, cargo_truck_wreck: 7.45 },
   characters: {
-    scav_tactical: 1.82,
-    guard_tactical: 1.86,
-    boss_foreman: 1.96,
-    modular_soldier: 1.84,
+    tactical_soldier: 0,
+  },
+  gear: {
+    helmet_beanie: 0,
+    helmet_fast: 0,
+    helmet_altyn: 0,
+    vest_light: 0,
+    vest_plate: 0,
+    vest_heavy: 0,
+    pack_sling: 0,
+    pack_assault: 0,
+    pack_raid: 0,
   },
   attachments: {
-    att_optic: 0.095,
-    att_suppressor: 0.21,
-    att_grip: 0.13,
-    att_laser: 0.105,
+    rds_open_reflex: 0,
+    rds_holo: 0,
+    rds_tube: 0,
+    optic_2x_prism: 0,
+    optic_4x_acog: 0,
+    optic_6x_lpvo: 0,
+    grip_vertical: 0,
+    grip_angled: 0,
+    grip_stubby: 0,
+    stock_folding: 0,
+    stock_tactical: 0,
+    stock_heavy: 0,
+    att_suppressor: 0,
   },
-  weapons: gunModels,
+  weapons: Object.fromEntries(Object.keys(gunModels).map((k) => [k, 0])),
   haven: {
     portable_generator: 0.86,
     industrial_storage_cart: 1.75,
@@ -80,19 +97,42 @@ export async function loadAssets() {
     Object.entries(manifest).flatMap(([folder, entries]) =>
       Object.entries(entries).map(async ([name, length]) => {
         const path = "./assets/models/" + folder + "/" + name + ".glb";
-        const { scene: root } = await loader.loadAsync(path);
-        const bounds = new T.Box3().setFromObject(root),
-          size = bounds.getSize(new T.Vector3()),
-          center = bounds.getCenter(new T.Vector3());
-        const scale = length / Math.max(size.x, size.y, size.z);
-        if (!Number.isFinite(scale)) throw Error("Prázdný model " + path);
-        root.scale.setScalar(scale);
-        root.position
-          .set(-center.x, -bounds.min.y, -center.z)
-          .multiplyScalar(scale);
+        let root: T.Group;
+        try {
+          root = (await loader.loadAsync(path)).scene;
+        } catch (err) {
+          console.error("Failed to load GLB asset:", path, err);
+          throw err;
+        }
+        if (length > 0) {
+          const bounds = new T.Box3().setFromObject(root),
+            size = bounds.getSize(new T.Vector3()),
+            center = bounds.getCenter(new T.Vector3());
+          const scale = length / Math.max(size.x, size.y, size.z);
+          if (!Number.isFinite(scale)) throw Error("Prázdný model " + path);
+          root.scale.setScalar(scale);
+          root.position
+            .set(-center.x, -bounds.min.y, -center.z)
+            .multiplyScalar(scale);
+        } else {
+          // Exact Blender-baked real-world metres and socket/rail origins preserved
+          root.position.set(0, 0, 0);
+          root.scale.setScalar(1);
+        }
         root.traverse((o) => {
           if (o instanceof T.Mesh) {
             o.castShadow = o.receiveShadow = true;
+            if (
+              folder === "attachments" &&
+              /lens|glass/i.test(o.material?.name || "")
+            ) {
+              o.material = o.material.clone();
+              o.material.transparent = true;
+              o.material.opacity = 0.22;
+              o.material.depthWrite = false;
+              o.material.roughness = 0.06;
+              o.castShadow = false;
+            }
             for (const tex of [o.material.map, o.material.normalMap])
               if (tex)
                 tex.anisotropy = renderer.capabilities.getMaxAnisotropy();

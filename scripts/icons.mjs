@@ -24,7 +24,7 @@ try {
   );
   await page.goto(server.resolvedUrls.local[0] + "thumbs.html");
   const files = [];
-  for (const folder of ["weapons", "loot", "props", "attachments"])
+  for (const folder of ["weapons", "loot", "props", "attachments", "gear"])
     for (const name of await readdir("public/assets/models/" + folder))
       if (name.endsWith(".glb")) files.push(folder + "/" + name);
   const data = await page.evaluate(async (list) => {
