@@ -96,8 +96,10 @@ export function fire() {
           new T.Box3().setFromCenterAndSize(
             a.g.position
               .clone()
-              .add(new V(0, (0.94 - 0.23 * a.crouchLerp) * a.body.scale.y, 0)),
-            new V(0.78, (1.88 - 0.46 * a.crouchLerp) * a.body.scale.y, 0.56),
+              .add(
+                new V(0, 0.94 * a.body.scale.y + a.body.position.y * 0.5, 0),
+              ),
+            new V(0.78, 1.88 * a.body.scale.y + a.body.position.y, 0.56),
           ),
           point,
         ) &&
@@ -110,7 +112,7 @@ export function fire() {
     if (victim) {
       const headshot =
         end.y - victim.g.position.y >
-        (1.54 - 0.46 * victim.crouchLerp) * victim.body.scale.y;
+        1.54 * victim.body.scale.y + victim.body.position.y;
       hit(
         victim,
         arsenal[i].power *

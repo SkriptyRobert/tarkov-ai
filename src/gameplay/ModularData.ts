@@ -230,8 +230,8 @@ export const GEAR_DEFS: Record<string, GearDef> = {
     slot: "helmet",
     tier: 1,
     lootName: "Helmet I",
-    nameCs: "Kulich + Sluchátka (Lv 1)",
-    nameEn: "Beanie + Headset (Lv 1)",
+    nameCs: "Lehká polní přilba (Lv 1)",
+    nameEn: "Light field helmet (Lv 1)",
     descCs: "+20 ochrana · +4 ergonomie",
     descEn: "+20 armor · +4 ergo",
     price: 1400,
@@ -431,10 +431,46 @@ export function buildWeaponObject(
   return gun;
 }
 
+// Fitted jacket variant shared by all body instances. Keep the original mesh
+// for unequipped soldiers and preserve the armholes, face and waistband.
+const original = new WeakMap<T.BufferGeometry, T.BufferGeometry>();
+function undressTorso(node: T.Object3D) {
+  if (node instanceof T.Mesh)
+    node.geometry = original.get(node.geometry) ?? node.geometry;
+}
+const jackets = new WeakMap<T.BufferGeometry, T.BufferGeometry>();
+function dressTorso(node: T.Object3D) {
+  if (!(node instanceof T.Mesh)) return;
+  const src = node.geometry as T.BufferGeometry;
+  let fit = jackets.get(src);
+  if (!fit) {
+    fit = src.clone();
+    const p = fit.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      const w = T.MathUtils.clamp(
+        Math.min((y - 0.98) / 0.15, (1.64 - y) / 0.15),
+        0,
+        1,
+      );
+      p.setZ(i, p.getZ(i) * (1 - 0.32 * w));
+    }
+    fit.computeBoundingSphere();
+    fit.computeBoundingBox();
+    jackets.set(src, fit);
+    jackets.set(fit, fit);
+    original.set(fit, src);
+  }
+  node.geometry = fit;
+}
+
 /**
  * Snap modular gear (`helmet_*`, `vest_*`, `pack_*`) directly onto `tactical_soldier` sockets.
  */
 export function attachGearToSoldier(root: T.Object3D, gear: SoldierGear = {}) {
+  root
+    .getObjectByName("shell")
+    ?.traverse(gear.vest ? dressTorso : undressTorso);
   const map: Array<[GearSlot, string]> = [
     ["helmet", "socket_head"],
     ["vest", "socket_torso"],
@@ -447,14 +483,10 @@ export function attachGearToSoldier(root: T.Object3D, gear: SoldierGear = {}) {
     const gearId = gear[slot];
     if (!gearId) continue;
     const item = prefab(gearId);
-    // Fit against the shell at the chest (0.41 × 0.415 m) and the shoulder seam.
-    if (slot === "vest") {
-      item.scale.set(gearId === "vest_heavy" ? 0.75 : 0.86, 0.89, 0.87);
-      item.position.set(0, -0.013, -0.012);
-    } else if (slot === "pack") {
+    if (slot === "pack") {
       item.scale.set(0.93, 0.92, 0.78);
       item.position.z = gearId === "pack_sling" ? -0.012 : -0.076;
-    } else {
+    } else if (gearId === "helmet_fast") {
       item.scale.setScalar(0.91);
       item.position.y = 0.008;
     }

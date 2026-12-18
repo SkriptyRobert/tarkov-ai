@@ -1,3 +1,4 @@
+import { floor } from "../world/CollisionSystem";
 import * as T from "three";
 import { model } from "../world/AssetManager";
 import type { WeaponLoadout } from "./ModularData";
@@ -129,12 +130,15 @@ export function followWeapon(carrier: T.Group, arms: Arm[], release = 0) {
 // Blend the original textured trousers over the knee. One skeleton per leg,
 // with weights shared by all instances of the same mesh.
 const weighted = new WeakMap<T.BufferGeometry, T.BufferGeometry>();
-export function legRig(limb: T.Object3D, pivot: T.Group) {
+export function legRig(limb: T.Object3D, pivot: T.Group, hipX: number) {
   const thigh = new T.Bone(),
     knee = new T.Bone();
   thigh.add(knee);
   knee.position.y = 0.48;
-  const skeleton = new T.Skeleton([thigh, knee]);
+  const ankle = new T.Bone();
+  ankle.position.y = -0.365;
+  knee.add(ankle);
+  const skeleton = new T.Skeleton([thigh, knee, ankle]);
   const parts: T.Mesh[] = [];
   limb.traverse((o) => {
     if (o instanceof T.Mesh) parts.push(o);
@@ -148,9 +152,12 @@ export function legRig(limb: T.Object3D, pivot: T.Group) {
         weights = new Float32Array(p.count * 4);
       for (let j = 0; j < p.count; j++) {
         const w = T.MathUtils.smoothstep(p.getY(j), 0.395, 0.56);
+        const boot = 1 - T.MathUtils.smoothstep(p.getY(j), 0.105, 0.245);
         indices[j * 4 + 1] = 1;
+        indices[j * 4 + 2] = 2;
+        weights[j * 4 + 2] = boot;
         weights[j * 4] = w;
-        weights[j * 4 + 1] = 1 - w;
+        weights[j * 4 + 1] = 1 - w - boot;
       }
       geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(indices, 4));
       geo.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));
@@ -163,10 +170,95 @@ export function legRig(limb: T.Object3D, pivot: T.Group) {
     pivot.add(skin);
   }
   limb.removeFromParent();
-  pivot.position.y = 0.94;
-  thigh.position.y = -0.94;
+  pivot.position.set(hipX, 0.94, 0);
+  thigh.position.set(-hipX, -0.94, 0);
+  knee.position.x = hipX;
   pivot.add(thigh);
   // Bind coordinates are the original avatar's absolute vertex positions.
-  skeleton.boneInverses[1].makeTranslation(0, -0.48, 0);
-  return knee;
+  skeleton.boneInverses[1].makeTranslation(-hipX, -0.48, 0);
+  skeleton.boneInverses[2].makeTranslation(-hipX, -0.115, 0);
+  return { pivot, knee, ankle, hipX, x: 0, z: 0, lift: 0, planted: false };
+}
+
+// One step spans one unit of phase. Store contact points in world space so the
+// planted sole stays fixed during strafes, turns and changes of frame rate.
+export function stepLeg(
+  foot: ReturnType<typeof legRig>,
+  body: T.Group,
+  pos: T.Vector3,
+  yaw: number,
+  phase: number,
+  dx: number,
+  dz: number,
+  distance: number,
+  step: number,
+  walking: boolean,
+  dt: number,
+) {
+  const scale = body.scale.y,
+    c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const restX = pos.x + c * foot.hipX * scale,
+    restZ = pos.z - s * foot.hipX * scale;
+  if (!foot.planted) {
+    foot.x = restX;
+    foot.z = restZ;
+    foot.planted = true;
+  }
+  let pitch = 0;
+  if (!walking) {
+    const settle = Math.min(1, dt * 14);
+    foot.x += (restX - foot.x) * settle;
+    foot.z += (restZ - foot.z) * settle;
+    foot.lift *= 1 - settle;
+  } else if (phase >= 1) {
+    const t = phase - 1;
+    const advance = distance / (scale * step);
+    const reach = (step * scale * (1.5 - t)) / distance;
+    // Cubic ease toward the predicted landing point, including body travel.
+    const blend =
+      1 -
+      (1 - T.MathUtils.smoothstep(t, 0, 1)) /
+        Math.max(0.00001, 1 - T.MathUtils.smoothstep(t - advance, 0, 1));
+    foot.x += (restX + dx * reach - foot.x) * blend;
+    foot.z += (restZ + dz * reach - foot.z) * blend;
+    foot.lift = Math.sin(Math.PI * t) * (0.055 + 0.09 * step);
+    pitch = 0.32 * Math.sin(t * Math.PI * 2);
+  } else {
+    foot.lift = 0;
+  }
+  const x = (foot.x - pos.x) / scale,
+    z = (foot.z - pos.z) / scale;
+  // Keep the feet on their own side of the centreline during lateral travel.
+  const side = foot.hipX > 0 ? 1 : -1;
+  const lateral =
+    side *
+    T.MathUtils.clamp(
+      side * (x * c - z * s - foot.hipX - body.position.x / scale),
+      -0.07,
+      0.245,
+    );
+  const forward = T.MathUtils.clamp(x * s + z * c, -0.39, 0.39);
+  // Match ramp height without reaching across a drop to another storey.
+  const ground = floor(axis.set(foot.x, pos.y, foot.z)) - pos.y;
+  const rise = Math.abs(ground) < 0.24 ? ground / scale : 0;
+  const down = Math.max(
+    0.12,
+    0.825 + body.position.y / scale - foot.lift - rise,
+  );
+  const vertical = Math.hypot(down, lateral);
+  const d = T.MathUtils.clamp(Math.hypot(vertical, forward), 0.1, 0.82499);
+  const a = 0.46,
+    b = 0.365;
+  const flex = Math.acos((d * d - a * a - b * b) / (2 * a * b));
+  const thigh =
+    -Math.atan2(forward, vertical) -
+    Math.atan2(b * Math.sin(flex), a + b * Math.cos(flex));
+  foot.pivot.rotation.set(thigh, 0, Math.atan2(lateral, down), "ZXY");
+  foot.knee.rotation.x = flex;
+  foot.ankle.quaternion
+    .copy(foot.pivot.quaternion)
+    .multiply(foot.knee.quaternion)
+    .invert();
+  foot.ankle.rotateX(pitch);
 }

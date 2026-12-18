@@ -1,4 +1,4 @@
-import { armRig, followWeapon, holdWeapon, legRig } from "./FieldRig";
+import { armRig, followWeapon, holdWeapon, legRig, stepLeg } from "./FieldRig";
 import {
   patrolPlan,
   follow,
@@ -147,7 +147,8 @@ function spawn(role: string) {
     route: null as Route | null,
     body,
     arms,
-    knees: [] as T.Bone[],
+    feet: [] as ReturnType<typeof legRig>[],
+    gait: 0,
     parts: [] as string[],
     held,
     fall: 0,
@@ -250,7 +251,7 @@ export function resetAI() {
       a.legs.forEach((pivot, j) => {
         const limb = avatar.getObjectByName(j ? "legR" : "legL")!;
         a.body.add(pivot);
-        a.knees.push(legRig(limb, pivot));
+        a.feet.push(legRig(limb, pivot, j ? -0.108 : 0.108));
         avatar.getObjectByName(j ? "armR" : "armL")!.removeFromParent();
         const arm = armRig();
         a.body.add(arm.root);
@@ -287,7 +288,12 @@ export function resetAI() {
     a.held.position.set(-0.112, 1.25, 0.365);
     a.held.rotation.set(0, -1.34, -0.32, "YZX");
     followWeapon(a.held, a.arms);
-    a.knees.forEach((k) => (k.rotation.x = 0));
+    a.gait = 0;
+    for (const foot of a.feet) {
+      foot.planted = false;
+      foot.knee.rotation.x = foot.lift = 0;
+      foot.ankle.quaternion.identity();
+    }
     a.crouchLerp = 0;
     a.fall = 0;
     a.body.rotation.set(0, 0, 0);
@@ -320,7 +326,7 @@ export function resetAI() {
     a.crouch = false;
     a.coverCrouch = false;
     a.crouchLerp = 0;
-    a.stride = 0;
+    a.stride = 0.5;
     a.lookYaw = 0;
   });
 }
@@ -657,7 +663,7 @@ function moveMob(
     if (Math.abs(fy - pos.y) > 0.48) return null;
     probe.y = fy;
     if (isPitHazard(probe, onStairPath)) return null;
-    if (blocked(probe, 0.34, (1.84 - 0.46 * a.crouchLerp) * a.body.scale.y))
+    if (blocked(probe, 0.34, (1.88 - 0.46 * a.crouchLerp) * a.body.scale.y))
       return null;
     if (probe.distanceTo(p) < 0.85 && probe.distanceTo(p) < pos.distanceTo(p))
       return null;
@@ -852,7 +858,7 @@ export function ai(dt: number, t: number) {
     const prof = profile(a.role);
     const eye = new V(
       pos.x,
-      pos.y + (1.65 - 0.46 * a.crouchLerp) * a.body.scale.y,
+      pos.y + 1.65 * a.body.scale.y + a.body.position.y,
       pos.z,
     );
     const d = targetPoint.clone().sub(eye);
@@ -1232,6 +1238,7 @@ export function ai(dt: number, t: number) {
     }
 
     // 4. Execute movement with wall sliding, separation & pit protection
+    a.prevPos.copy(pos);
     const actualMoved = moveMob(a, moveDir, moveSpeed, dt, onStairPath);
     const actualSpeed = dt > 0.0001 ? actualMoved / dt : 0;
 
@@ -1258,26 +1265,40 @@ export function ai(dt: number, t: number) {
 
     // 6. Visual crouch, weapon posture, and speed-matched leg animation
     a.crouchLerp += ((a.crouch ? 1 : 0) - a.crouchLerp) * Math.min(1, dt * 10);
-    const speed = Math.min(1, actualSpeed / 3.6);
-    a.stride += actualSpeed * dt * 4.45;
-    const travel = a.g.rotation.y;
-    const forward = moveDir.x * Math.sin(travel) + moveDir.z * Math.cos(travel);
-    const lateral = moveDir.x * Math.cos(travel) - moveDir.z * Math.sin(travel);
-    const wave = Math.sin(a.stride) * speed;
-    const bounce = 0.022 * speed * Math.cos(2 * a.stride);
-    const bend = 0.11 + 0.91 * a.crouchLerp;
-    a.body.position.y = -0.46 * a.crouchLerp + bounce;
-    a.body.position.x = wave * 0.021;
+    const scale = a.body.scale.y;
+    const walking = actualSpeed > 0.08;
     const approach = Math.min(1, dt * 14);
+    a.gait += ((walking ? 1 : 0) - a.gait) * approach;
+    const strideLength =
+      T.MathUtils.clamp(0.36 + 0.18 * actualSpeed, 0.42, 0.77) *
+      (1 - 0.33 * a.crouchLerp);
+    if (!walking && a.gait < 0.05) a.stride = 0.5;
+    if (walking)
+      a.stride = (a.stride + actualMoved / (strideLength * scale)) % 2;
+    const bounce = -0.018 * Math.cos(2 * Math.PI * a.stride) * a.gait;
+    a.body.position.y =
+      scale *
+      (-0.46 * a.crouchLerp +
+        (1 - a.crouchLerp) * (-0.016 - 0.035 * a.gait + bounce));
+    const wave = Math.sin(a.stride * Math.PI) * a.gait;
+    a.body.position.x = wave * 0.023 * scale;
+    const dx = pos.x - a.prevPos.x,
+      dz = pos.z - a.prevPos.z;
+    const travel = a.g.rotation.y;
     for (let i = 0; i < 2; i++) {
-      const phase = i ? 1 : -1;
-      const lift = Math.max(0, phase * Math.cos(a.stride)) * speed;
-      const flex = bend + 0.37 * lift;
-      const swing = wave * phase * (0.42 - 0.18 * a.crouchLerp) * forward;
-      a.legs[i].rotation.z +=
-        (wave * phase * lateral * 0.26 - a.legs[i].rotation.z) * approach;
-      a.legs[i].rotation.x += (swing - flex - a.legs[i].rotation.x) * approach;
-      a.knees[i].rotation.x += (2 * flex - a.knees[i].rotation.x) * approach;
+      stepLeg(
+        a.feet[i],
+        a.body,
+        pos,
+        travel,
+        (a.stride + i) % 2,
+        dx,
+        dz,
+        actualMoved,
+        strideLength,
+        walking,
+        dt,
+      );
     }
     const ready = a.state === "COMBAT" || a.state === "INVESTIGATE";
     const kick = ready && a.delay > 0.05 && a.delay < 0.16 ? 0.032 : 0;
