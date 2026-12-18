@@ -1162,7 +1162,7 @@ export function ai(dt: number, t: number) {
       const readyToShoot =
         a.reload <= 0 &&
         (a.tactic !== "COVER" ||
-          (!touch && r < 24) ||
+          (!touch && r < 16) ||
           pos.distanceTo(a.goal) < 0.8 ||
           a.tacticTimer < 0.5);
 
@@ -1181,13 +1181,13 @@ export function ai(dt: number, t: number) {
           pos,
         );
 
-        const firstShotScale = a.burst === 0 ? (touch ? 0.55 : 0.78) : 1.0;
+        const firstShotScale = a.burst === 0 ? (touch ? 0.55 : 0.62) : 1.0;
         const stanceScale = player.sprint ? 0.48 : player.crouch ? 0.72 : 1.0;
         const moveScale =
           a.tactic === "FLANK" || a.tactic === "ADVANCE"
             ? 0.9
             : a.tactic === "COVER"
-              ? 0.82
+              ? 0.65
               : 1.0;
         const hitProb =
           prof.accuracy *
@@ -1217,7 +1217,7 @@ export function ai(dt: number, t: number) {
                 ? "9×18 PM"
                 : a.gunIdx === 1 || a.gunIdx === 6
                   ? "9×19 PST"
-                  : !touch && a.role === "Strážný" && rand() < 0.35
+                  : !touch && a.role === "Strážný" && rand() < 0.15
                     ? "5.45×39 BP"
                     : prof.ammoName;
           hurt(prof.damage, zone, aiAmmo);
