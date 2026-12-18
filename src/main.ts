@@ -1,3 +1,4 @@
+import { equipmentHtml, bindEquipment, resetWear } from "./ui/FieldEquipment";
 import { machineLevel } from "./world/Atmosphere";
 import { activate, deliver, collectContract } from "./gameplay/Contracts";
 import { arsenal } from "./gameplay/Arsenal";
@@ -23,7 +24,17 @@ import { audio, ambience, cue, mute } from "./engine/AudioSynth";
 import { animateMap, exits } from "./world/MapBuilder";
 import { indoor } from "./world/CollisionSystem";
 import { targets, Target } from "./world/Interactables";
-import { save, persist, finish, has } from "./gameplay/GameState";
+import {
+  save,
+  beginRaid,
+  persist,
+  finish,
+  has,
+  bagCols,
+  bagRows,
+  effectiveGear,
+} from "./gameplay/GameState";
+import { soldierStats } from "./gameplay/ModularData";
 import { maxHp, stationLevel } from "./gameplay/HideoutUpgrades";
 import { put } from "./gameplay/GridInventory";
 import { resetLoot, loot, searchGrid, syncLoot } from "./gameplay/LootSystem";
@@ -185,8 +196,7 @@ function inspect(a: Target) {
   function show() {
     syncLoot(a, contents);
     main.className = "searching";
-    const rawTitle =
-      currentLang === "en" ? targetLabel(a.name) : label(a.name);
+    const rawTitle = currentLang === "en" ? targetLabel(a.name) : label(a.name);
     main.innerHTML =
       '<div class="split"><div><h2>' +
       rawTitle
@@ -205,7 +215,8 @@ function inspect(a: Target) {
 function deploy() {
   hands.visible = true;
   closeActions();
-  persist(true);
+  beginRaid();
+  resetWear();
   resetLoot();
   resetAI();
   resetFX();
@@ -217,14 +228,16 @@ function deploy() {
         if (n instanceof T.Mesh) n.geometry.dispose();
       });
     }
-  if (!has("Tourniquet")) put(save.bag, 6, "Tourniquet");
-  if (stationLevel("medbay") >= 1 && !has("IFAK")) put(save.bag, 6, "IFAK");
-  if (stationLevel("workbench") >= 2 && !has("Frag")) put(save.bag, 6, "Frag");
+  if (!has("Tourniquet")) put(save.bag, bagCols(), "Tourniquet", bagRows());
+  if (stationLevel("medbay") >= 1 && !has("IFAK"))
+    put(save.bag, bagCols(), "IFAK", bagRows());
+  if (stationLevel("workbench") >= 2 && !has("Frag"))
+    put(save.bag, bagCols(), "Frag", bagRows());
   if (
     stationLevel("supply") >= 2 &&
     !save.bag.some((a) => a.name.startsWith("Armor"))
   )
-    put(save.bag, 6, "Armor I");
+    put(save.bag, bagCols(), "Armor I", bagRows());
   Object.assign(player, {
     yaw: 0,
     pitch: 0,
@@ -237,13 +250,7 @@ function deploy() {
   });
   Object.assign(med, {
     hp: maxHp(),
-    armor: has("Armor III")
-      ? 100
-      : has("Armor II")
-        ? 70
-        : has("Armor I")
-          ? 40
-          : 0,
+    armor: soldierStats(effectiveGear()).armor,
     bleed: false,
     pain: false,
     heal: 0,
@@ -271,11 +278,7 @@ function end(win: boolean) {
   mute();
   const bonus = qa ? deliver(win) : collectContract(win);
   finish(win);
-  hideout(
-    deploy,
-    (win ? tr("evacWin") : tr("kia")) + bonus,
-    title,
-  );
+  hideout(deploy, (win ? tr("evacWin") : tr("kia")) + bonus, title);
 }
 function menu(pack = false) {
   mode = pack ? "pack" : "pause";
@@ -287,12 +290,14 @@ function menu(pack = false) {
   main.innerHTML =
     "<div class=panel>" +
     (pack
-      ? grid(true) + `<p>${tr("packHint")}</p>`
+      ? `<div class="fieldLayout"><div>${grid(true)}<p>${tr("packHint")}</p></div>${equipmentHtml()}</div>`
       : `<h2>${tr("pause")}</h2>${helpHtml()}${settings()}<button id=quality>${tr("graphics")} · ${save.high ? tr("high") : tr("medium")}</button><button id=leave>${tr("leaveRaid")}</button>`) +
     `<button id=resume>${tr("resume")}</button></div>`;
   document.getElementById("resume")!.onclick = play;
-  if (pack) bindGrid(true, () => menu(true));
-  else {
+  if (pack) {
+    bindGrid(true, () => menu(true));
+    bindEquipment(() => menu(true));
+  } else {
     bindSettings(() => menu(false));
     document.getElementById("quality")!.onclick = () => {
       save.high = !save.high;
@@ -548,5 +553,3 @@ if (qa)
       return renderer.getContext().getError();
     },
   });
-
-

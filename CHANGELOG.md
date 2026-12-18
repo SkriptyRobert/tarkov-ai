@@ -9,6 +9,59 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.5.0] - 2026-12-18
+
+### Opraveno
+- Zeštíhlená ramena pod animovanými rukávy, kompaktnější MP5 s novým úchopem a souvislé předpažbí M4A1.
+- Ramenní díly bundy zůstávají na trupu při výměně paží v dílně a v raidu.
+- Opravená poloha zásobníků Struny a MP5, usazení lišt a osa míření. SVD bez optiky používá mechanická mířidla. Optika 2× má opravenou výšku záměrného bodu.
+- Batohy Sling, Assault a Raid mají nové zádové panely a velikosti podle postavy. Uchycení zohledňuje vestu. Odstraněny volné smyčky mezi batohem a zády.
+- PM používá nízký kompaktní kolimátor. Nekompatibilní optika ze staré sestavy se vrátí do skladu nebo rezervy. Stejná omezení platí v obchodě, dílně a raidu.
+
+### Vylepšeno
+- Nové modely MP5, M4A1, Vulkánu a všech tří výměnných pažeb včetně ikon. Jemnější struktura kovu a polymeru, tlumené dřevo a větší průhled kolimátorů při míření.
+- Sdílené vrcholy mimo UV švy, sloučené modely zbraní vzdálených protivníků a omezení výpočtů animací mimo dohled.
+- Deset dlouhých zbraní má samostatná průhledová mířidla, která se skryjí po nasazení optiky. PM používá vlastní osu hledí a mušky. Duté optiky 2×, 4× a 1–6× mají průhledné čočky.
+- Nové textury černěného kovu, polymeru a ořechového dřeva a mapa drsnosti kovu.
+- Nový model PM, tři průhledové kolimátory, skla zvětšovacích optik, typová označení a upravený úchop z první osoby.
+- V obou náhledech postavy v dílně se používá stejná kostra, úchop a sestava jako v raidu. Přidán přenos váhy a dýchání s podporou nastavení omezeného pohybu.
+
+### Vylepšeno
+- Nová lehká polní přilba místo kulichu, přepracovaná těžká přilba s hledím a tři texturované vesty podle rozměrů trupu. Ikony pocházejí ze stejných modelů. Původní uložené vybavení zůstává kompatibilní.
+- Vojáci při chůzi střídají opěrnou a švihovou nohu. Poloha bot vychází ze skutečného posunu a výšky terénu, kotníky se ohýbají nezávisle na kolenou. Rychlost hlídek je 1,24–1,56 m/s.
+- Textilní vzor na rukavicích a rukávech, nové mapování povrchů zbraní, okuláry zvětšovacích optik a osvětlení rukou. Režim Voják v dílně ukazuje aktuální sestavu v rukou.
+
+### Přidáno
+- **Polní výstroj (Tab)** – nasazení z batohu, sundání a odhození doplňků, helmy, vesty i batohu. Doplňky lze koupit u obchodníka a získat z výbavy protivníků. V dílně jsou nedostupné díly zamčené.
+- **Modely rukou** – rukavice a rukávy z Blenderu, společné úchopy pro pohled hráče a AI, ohyb loktů a kolen při chůzi, úkrocích a přikrčení.
+
+### Vylepšeno
+- Zbraně mají sdílenou texturu a odstíny podle materiálu. Upraveny rozměry vest a poloha batohů. Dílna zobrazuje obě sestavy mezi panely a překresluje náhled jen při změně.
+- Výstroj se eviduje po kusech. Starší odemčené díly se převedou na nasazené či skladované kusy. Při neúspěšném raidu se ztrácí i nesená výstroj. Bez batohu zbývají kapsy 4 × 3. Při nedostatku místa se výměna zruší.
+
+
+### Opraveno
+- **Jednotný viewmodel zbraní bez překrývání a oprava náhledu u obchodníka (`WeaponSystem.ts`, `foundry/world.mjs`, `style.css`)**:
+  - Odstraněna kolize starého procedurálního pohledu `hero.mjs` / `ViewArt` iron-sightů přes nové `.glb` zbraně (`useHero(false)` a kompletní vykreslování všech zbraní `PM`, `MP5`, `M870`, `AK-74M`, `M4A1`, `AKM`, `SVD`, `VSS`, `Rys`, `Struna`, `Vulkán` čistě přes `.glb` sockety).
+  - Odstraněny staré hranaté fallback modely postav i zbraní; chybějící assety hlásí explicitní chybu v [AssetManager.ts](src/world/AssetManager.ts).
+  - Opraven rozvrh položek v [TraderUI.ts](src/ui/TraderUI.ts) a [style.css](src/style.css); v obchodníkovi jsou nyní odemčené a koupitelné všechny základní zbraně, výstroj i doplňky.
+
+### Přidáno
+- **Modulární zbraňový systém se sockety a 3D dílna (`ModularData.ts`, `WorkbenchUI.ts`, `HideoutUI.ts`)**:
+  - Přidána karabina **`M4A1 / AR-15`** ([m4a1.glb](public/assets/models/weapons/m4a1.glb)), nová brokovnice **`M870`** ([m870.glb](public/assets/models/weapons/m870.glb)) a realistické modely všech zbývajících zbraní s Picatinny lištami, oddělitelnou pažbou (`default_stock`) a sockety `mount_optic`, `mount_grip`, `mount_stock`, `mount_muzzle`.
+  - Vytvořena kompletní sada modulárních doplňků (`3×` kolimátor `rds_*`, `3×` optika `optic_2x_prism / 4x_acog / 6x_lpvo`, `3×` rukojeť `grip_*`, `3×` pažba `stock_*`, `att_suppressor`) s průhlednými skly zaměřovačů, dynamickým FOV zoomem, posunem kamery na osu zaměřovače při ADS a reálnými modifikátory ergonomie a zpětného rázu.
+  - Přidána nová záložka **`Dílna & Výstroj`** ([WorkbenchUI.ts](src/ui/WorkbenchUI.ts)) s otáčecím 3D náhledem zbraně i vojáka, výběrem slotů a živými ukazateli statistik (`Ergonomie`, `Tlumení zpětného rázu`, `Ochrana`, `Kapacita batohu`).
+- **Realistický modulární voják a systém výstroje (`tactical_soldier.glb`, `gear/*.glb`, `EnemyAI.ts`, `GridInventory.ts`)**:
+  - Nahrazeny staré modely postav realisticky proporčním taktickým vojákem ([tactical_soldier.glb](public/assets/models/characters/tactical_soldier.glb)) se sockety `socket_head`, `socket_torso`, `socket_back`, `socket_hand_r` a anatomickým dělením končetin.
+  - Přidány 3 varianty pro každý slot výstroje: **3× helmy** (`helmet_beanie`, `helmet_fast`, `helmet_altyn`), **3× taktické vesty** (`vest_light`, `vest_plate`, `vest_heavy`) a **3× batohy** s dynamickou velikostí mřížky inventáře (`4×4`, `6×6`, `8×6`).
+  - Scavové, stráže i boss v raidu nosí náhodné kombinace nové výstroje a při eliminaci zanechávají přesně ty kusy výstroje a zbraň, které mají vizuálně nasazené.
+- **Realistická benzinová pumpa (`АЗС • КАРСК-92`), Poly Haven rekvizity a nová zbraň `AKM` přes Blender MCP**:
+  - Vytvořen a optimalizován 3D model výdejního stojanu paliva ([fuel_pump.glb](public/assets/models/props/fuel_pump.glb), `1 592` polys, `147 kB`) s hadicí a pistolí, doplněný v [MapBuilder.ts](src/world/MapBuilder.ts) a [AssetManager.ts](src/world/AssetManager.ts) o betonové ostrůvky, ochranné patníky, ocelové nosníky přístřešku, operátorskou budku (`КАССА • АЗС 04`), cenový totem (`АИ-92 / АИ-95 / ДТ`) a CC0 rekvizity z Poly Haven (`propane_tank.glb`, `metal_jerrycan_green.glb`).
+  - Přidána útočná puška **`AKM`** ([akm.glb](public/assets/models/weapons/akm.glb), `5 492` polys, `448 kB`) sladěná s rukama v pohledu z první osoby ([Arsenal.ts](src/gameplay/Arsenal.ts), [TraderUI.ts](src/ui/TraderUI.ts), [EnemyAI.ts](src/gameplay/EnemyAI.ts)) a vyrenderovány ikony `akm.png` a `fuel_pump.png` přes `scripts/icons.mjs`.
+  - Doplněny zdroje licencí v [public/assets/models/sources.txt](public/assets/models/sources.txt) a [public/assets/models/haven/sources.txt](public/assets/models/haven/sources.txt).
+
+---
+
 ## [0.4.0] - 2026-12-18
 
 ### Přidáno

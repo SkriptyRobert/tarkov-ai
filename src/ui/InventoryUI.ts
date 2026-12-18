@@ -10,11 +10,26 @@ import {
   catalog,
   put,
 } from "../gameplay/GridInventory";
-import { save, persist } from "../gameplay/GameState";
+import {
+  save,
+  persist,
+  bagCols,
+  bagRows,
+  getLoadout,
+} from "../gameplay/GameState";
+import { WEAPON_MODS, GEAR_DEFS } from "../gameplay/ModularData";
 import { bagCapKg, bagHeavyKg, sellFactor } from "../gameplay/HideoutUpgrades";
-import { tr } from "./I18n";
+import { tr, currentLang } from "./I18n";
+
 export function icon(n: string) {
-  const thumb = thumbnails[ammoTypes.includes(n) ? "AP" : n];
+  if (WEAPON_MODS[n]) {
+    return `<img draggable="false" alt="" class="thumb" src="./assets/icons/${n}.png">`;
+  }
+  if (GEAR_DEFS[n]) {
+    return `<img draggable="false" alt="" class="thumb" src="./assets/icons/${n}.png">`;
+  }
+  const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
+  const thumb = modId ? modId : thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
     return (
       '<img draggable="false" alt="" class="thumb" src="./assets/icons/' +
@@ -23,22 +38,42 @@ export function icon(n: string) {
     );
   return "<span>" + label(n) + "</span>";
 }
+export function itemLabel(n: string) {
+  if (WEAPON_MODS[n]) {
+    return currentLang === "en" ? WEAPON_MODS[n].nameEn : WEAPON_MODS[n].nameCs;
+  }
+  if (GEAR_DEFS[n]) {
+    return currentLang === "en" ? GEAR_DEFS[n].nameEn : GEAR_DEFS[n].nameCs;
+  }
+  const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
+  if (modId) {
+    const gun = n.slice(0, n.length - modId.length - 1);
+    const modName =
+      currentLang === "en"
+        ? WEAPON_MODS[modId].nameEn
+        : WEAPON_MODS[modId].nameCs;
+    return `${gun} · ${modName}`;
+  }
+  return label(n);
+}
 export const main = document.querySelector("main")!,
   hud = document.querySelector("aside")!;
 export function grid(bag: boolean, container?: Item[]) {
   let g = container ?? (bag ? save.bag : save.stash),
-    n = bag || container ? 6 : 10;
+    cols = bag ? bagCols() : container ? 6 : 10,
+    rows = bag ? bagRows() : container ? 6 : 10;
   const capKg = bagCapKg(),
     heavyKg = bagHeavyKg(),
     wKg = weight(g),
     sellRate = sellFactor();
-  return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? wKg.toFixed(1) + " / " + capKg + " KG" : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, (wKg / capKg) * 100) + "%;background:" + (wKg > heavyKg ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${n}">${g
+  return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? `${cols}×${rows} · ${wKg.toFixed(1)}/${capKg} KG` : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, (wKg / capKg) * 100) + "%;background:" + (wKg > heavyKg ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${cols};grid-template-rows:repeat(${rows},var(--cell))">${g
     .map((a, i) => {
       let [w, h] = size(a);
-      return `<div data-item="${i}" title="${label(a.name)} • ₽${Math.floor(catalog[a.name] * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : catalog[a.name] >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${label(a.name)}</span></div>`;
+      return `<div data-item="${i}" title="${itemLabel(a.name)} • ₽${Math.floor((catalog[a.name] ?? 500) * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : (catalog[a.name] ?? 0) >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${itemLabel(a.name)}</span></div>`;
     })
     .join("")}</div>`;
 }
+import { equip } from "../gameplay/WeaponSystem";
 import { discard } from "../gameplay/Discard";
 export function closeActions() {
   document.querySelector(".actions")?.remove();
@@ -57,19 +92,20 @@ function actions(
   const b = el.getBoundingClientRect(),
     panel = document.createElement("div");
   panel.className = "actions";
-  panel.style.left = Math.max(8, Math.min(b.right + 6, innerWidth - 246)) + "px";
+  panel.style.left =
+    Math.max(8, Math.min(b.right + 6, innerWidth - 246)) + "px";
   panel.style.top = Math.max(8, Math.min(b.top, innerHeight - 255)) + "px";
   const [w, h] = size(a);
   const canRotate = w !== h;
   const fromContainer = !!(container && g === container);
   panel.innerHTML =
     "<h3>" +
-    label(a.name) +
+    itemLabel(a.name) +
     "<small>" +
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
     (fromContainer ? `<button id="takeItem">${tr("takeItem")}</button>` : "") +
-    (!raid && g === save.bag && guns.slice(1).includes(a.name)
+    (g === save.bag && guns.slice(1).includes(a.name)
       ? `<button id="equipMain">${tr("setPrimary")}</button>`
       : "") +
     (canRotate ? `<button id="rotateItem">${tr("rotateItem")}</button>` : "") +
@@ -90,7 +126,7 @@ function actions(
   panel.onclick = (e) => {
     let k = (e.target as HTMLElement).id;
     if (k === "takeItem") {
-      if (!put(save.bag, 6, a.name)) {
+      if (!put(save.bag, bagCols(), a.name, bagRows())) {
         (e.target as HTMLElement).textContent = tr("noSpace");
         return;
       }
@@ -102,10 +138,11 @@ function actions(
     if (k === "rotateItem") {
       const idx = g.indexOf(a);
       if (idx < 0) return closeActions();
-      const cap = g === save.stash ? 10 : 6;
+      const cols = g === save.stash ? 10 : bagCols();
+      const rows = g === save.stash ? 10 : bagRows();
       const old = g.splice(idx, 1)[0];
       const rotated = { ...old, r: !old.r };
-      if (fits(g, cap, rotated)) g.push(rotated);
+      if (fits(g, cols, rotated, rows)) g.push(rotated);
       else {
         g.splice(idx, 0, old);
         (e.target as HTMLElement).textContent = tr("noSpace");
@@ -118,7 +155,8 @@ function actions(
     }
     if (k === "equipMain") {
       save.selected = a.name;
-      persist();
+      if (raid) equip();
+      if (!raid) persist();
       closeActions();
       refresh();
       return;
@@ -128,8 +166,9 @@ function actions(
       if (
         !put(
           g === save.stash ? save.bag : save.stash,
-          g === save.stash ? 6 : 10,
+          g === save.stash ? bagCols() : 10,
           a.name,
+          g === save.stash ? bagRows() : 10,
         )
       ) {
         panel.querySelector("#transfer")!.textContent = tr("noSpace");
@@ -138,7 +177,17 @@ function actions(
     } else if (k !== "removeItem") return;
     g.splice(g.indexOf(a), 1);
     if (raid) discard(a.name);
-    else {
+    else if (
+      k === "removeItem" &&
+      guns.includes(a.name) &&
+      ![...save.bag, ...save.stash].some((i) => i.name === a.name)
+    ) {
+      for (const id of Object.values(getLoadout(a.name)))
+        if (!put(save.stash, 10, id)) save.mods.push(id);
+      delete save.loadouts?.[a.name];
+      save.cash += Math.floor(catalog[a.name] * sellFactor());
+      persist();
+    } else {
       if (k === "removeItem")
         save.cash += Math.floor(catalog[a.name] * sellFactor());
       persist();
@@ -174,7 +223,7 @@ export function bindGrid(
       return;
     }
     if (container && (e.ctrlKey || e.button === 2)) {
-      if (g === container && put(save.bag, 6, a.name)) {
+      if (g === container && put(save.bag, bagCols(), a.name, bagRows())) {
         g.splice(g.indexOf(a), 1);
         refresh();
       }
@@ -210,7 +259,7 @@ export function bindGrid(
         );
         if (!el) return;
         const idx = +el.dataset.item!;
-        if (put(save.bag, 6, container[idx].name)) {
+        if (put(save.bag, bagCols(), container[idx].name, bagRows())) {
           container.splice(idx, 1);
           refresh();
         }
@@ -232,7 +281,7 @@ export function bindGrid(
       let selected = g.find((t) => t.x === a.x && t.y === a.y);
       if (container && g === container) {
         if (e.pointerType === "touch" && selected) {
-          if (put(save.bag, 6, selected.name)) {
+          if (put(save.bag, bagCols(), selected.name, bagRows())) {
             g.splice(g.indexOf(selected), 1);
             refresh();
           } else {
@@ -249,7 +298,8 @@ export function bindGrid(
       ?.closest<HTMLElement>(".grid");
     if (!dst) return;
     let dest = group(dst),
-      n = dest === save.stash ? 10 : 6,
+      cols = dest === save.stash ? 10 : dest === save.bag ? bagCols() : 6,
+      rows = dest === save.stash ? 10 : dest === save.bag ? bagRows() : 6,
       b = dst.getBoundingClientRect(),
       i = g.findIndex((t) => t.x === a.x && t.y === a.y),
       old = g.splice(i, 1)[0];
@@ -257,10 +307,10 @@ export function bindGrid(
       g.splice(i, 0, old);
       return;
     }
-    a.x = Math.floor(((e.clientX - b.left) * n) / b.width);
-    a.y = Math.floor(((e.clientY - b.top) * n) / b.height);
-    if (fits(dest, n, a)) dest.push(a);
-    else if (dest !== g && put(dest, n, a.name)) {
+    a.x = Math.floor(((e.clientX - b.left) * cols) / b.width);
+    a.y = Math.floor(((e.clientY - b.top) * rows) / b.height);
+    if (fits(dest, cols, a, rows)) dest.push(a);
+    else if (dest !== g && put(dest, cols, a.name, rows)) {
     } else g.push(old);
     if (!raid) persist();
     refresh();

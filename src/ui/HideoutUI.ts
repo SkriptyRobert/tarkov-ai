@@ -18,8 +18,11 @@ import {
   type StationId,
 } from "../gameplay/HideoutUpgrades";
 import { trader, bindShop } from "./TraderUI";
+import { workbenchHtml, bindWorkbench, stopWorkbench3D } from "./WorkbenchUI";
 import { settings, bindSettings, helpHtml } from "./Settings";
-import { siteLabel, tr } from "./I18n";
+import { siteLabel, tr, currentLang } from "./I18n";
+import { effectiveGear } from "../gameplay/GameState";
+import { soldierStats } from "../gameplay/ModularData";
 
 export function hideout(
   start: () => void,
@@ -29,6 +32,7 @@ export function hideout(
   hud.innerHTML = "";
   main.className = "home";
   let banner = result;
+  let screen: "trader" | "workbench" = "trader";
 
   function openJobs() {
     const dialog = document.createElement("dialog");
@@ -176,21 +180,29 @@ export function hideout(
       stationLevel("workbench") +
       stationLevel("supply");
     const readyReward = ready.length ? sites[ready[0]].reward : 0;
-    const armor =
-      save.bag
-        .filter((a) => a.name.startsWith("Armor"))
-        .sort((a, b) => b.name.length - a.name.length)[0]?.name || "";
+    const gearSum = soldierStats(effectiveGear());
+    const armorLabel = gearSum.vest
+      ? (currentLang === "en" ? gearSum.vest.nameEn : gearSum.vest.nameCs)
+      : tr("noArmor");
+    const helmLabel = gearSum.helmet
+      ? (currentLang === "en" ? gearSum.helmet.nameEn : gearSum.helmet.nameCs)
+      : "";
     const medsN = save.bag.filter((a) =>
       ["IFAK", "Tourniquet", "Painkillers"].includes(a.name),
     ).length;
     const ammoN = save.bag.filter((a) => ammoTypes.includes(a.name)).length;
     const fragN = save.bag.filter((a) => a.name === "Frag").length;
 
-    main.innerHTML = `<header><i>Ⅲ</i> SEVER <em>17</em><small> / &nbsp; ${tr("hideoutTitle")}</small><button id=back>${tr("backMain")}</button><button id=jobs class="${ready.length ? "ready" : ""}">◆ ${tr("contracts")} · ${save.jobs ?? 0}${ready.length ? ` (+${ready.length} ${tr("readyShort")})` : ""}</button><button id=upgrades class="${canUp ? "ready" : ""}">▲ ${tr("upgradesBtn")} · ${upLevelSum}/6</button><strong>₽ ${save.cash.toLocaleString("cs")}</strong><button id=config>⚙ &nbsp; ${tr("settingsAndControls")}</button></header>
-<section><article>${grid(false)}<p>${tr("clickItemHint")}</p></article>
-<article>${grid(true)}<div class=kit>${icon(primary())}<small>${tr("primarySidearm")}</small><br><b>${primary()}</b> &nbsp; / &nbsp; PM<br>${armor ? label(armor) : tr("noArmor")} · ${tr("medsCount")} ×${medsN} · ${tr("ammoCount")} ×${ammoN} · ${tr("fragsCount")} ×${fragN}</div>
+    const bodyHtml =
+      screen === "workbench"
+        ? workbenchHtml()
+        : `<section><article>${grid(false)}<p>${tr("clickItemHint")}</p></article>
+<article>${grid(true)}<div class=kit id=openWbFromKit title="${currentLang === "en" ? "Open 3D Workbench" : "Otevřít 3D Zbraňovou dílnu"}">${icon(primary())}<small>${tr("primarySidearm")}</small><br><b>${primary()}</b> &nbsp; / &nbsp; PM<br>${armorLabel}${helmLabel ? " + " + helmLabel : ""} (${gearSum.armor}) · ${gearSum.cols}×${gearSum.rows} · ${tr("medsCount")} ×${medsN} · ${tr("ammoCount")} ×${ammoN} · ${tr("fragsCount")} ×${fragN}</div>
 <p>${tr("bagHint")}</p></article>
-<article>${trader()}</article></section>
+<article>${trader()}</article></section>`;
+
+    main.innerHTML = `<header><i>Ⅲ</i> SEVER <em>17</em><small> / &nbsp; ${tr("hideoutTitle")}</small><button id=tabTrader class="${screen === "trader" ? "on" : ""}">${currentLang === "en" ? "Trader & Stash" : "Obchodník & Sklad"}</button><button id=tabWb class="${screen === "workbench" ? "on" : ""}">${currentLang === "en" ? "Workbench & Gear" : "Dílna & Výstroj"}</button><button id=back>${tr("backMain")}</button><button id=jobs class="${ready.length ? "ready" : ""}">◆ ${tr("contracts")} · ${save.jobs ?? 0}${ready.length ? ` (+${ready.length} ${tr("readyShort")})` : ""}</button><button id=upgrades class="${canUp ? "ready" : ""}">▲ ${tr("upgradesBtn")} · ${upLevelSum}/6</button><strong>₽ ${save.cash.toLocaleString("cs")}</strong><button id=config>⚙ &nbsp; ${tr("settingsAndControls")}</button></header>
+${bodyHtml}
 <footer><div><b>${banner || tr("defaultBanner")}</b><p>${siteLabel(currentSite().name)} · ${tr("footerMission", { reward: currentSite().reward.toLocaleString("cs") })}</p></div>
 ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward: readyReward.toLocaleString("cs") })}</button>` : ""}
 <button id=timeMode class="${save.night ? "night" : ""}">${save.night ? tr("nightMode") : tr("dayMode")}</button>
@@ -198,6 +210,8 @@ ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward:
 <button id=start>${tr("deploy")}</button></footer>`;
 
     for (const id of [
+      "tabTrader",
+      "tabWb",
       "jobs",
       "upgrades",
       "back",
@@ -210,10 +224,25 @@ ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward:
       const btn = document.getElementById(id);
       if (!btn) continue;
       btn.onclick = () => {
+        if (id === "tabTrader") {
+          screen = "trader";
+          stopWorkbench3D();
+          return show();
+        }
+        if (id === "tabWb") {
+          screen = "workbench";
+          return show();
+        }
         if (id === "jobs") return openJobs();
         if (id === "upgrades") return openUpgrades();
-        if (id === "back") return back();
-        if (id === "start") return start();
+        if (id === "back") {
+          stopWorkbench3D();
+          return back();
+        }
+        if (id === "start") {
+          stopWorkbench3D();
+          return start();
+        }
         if (id === "config") return openConfig();
         if (id === "claimNow" && ready.length) {
           const reward = claimContract(ready[0]);
@@ -230,8 +259,21 @@ ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward:
         show();
       };
     }
-    bindShop(show);
-    bindGrid(false, show);
+    if (screen === "workbench") {
+      bindWorkbench(show);
+    } else {
+      stopWorkbench3D();
+      const kitEl = document.getElementById("openWbFromKit");
+      if (kitEl) {
+        kitEl.style.cursor = "pointer";
+        kitEl.onclick = () => {
+          screen = "workbench";
+          show();
+        };
+      }
+      bindShop(show);
+      bindGrid(false, show);
+    }
   }
   show();
 }

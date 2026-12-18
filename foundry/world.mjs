@@ -104,21 +104,11 @@ export function surroundings(dt, p) {
   scene.environmentIntensity = district.environmentIntensity;
 }
 export function raidFrame(dt, p, gun, player, state, activeLamp, healing) {
-  const hero = gun.id === 3;
-  useHero(hero, gun.id !== 5 || gun.ads < 0.86);
+  // Single active viewmodel pipeline in WeaponSystem.ts (disable legacy hero overlay)
+  useHero(false, !gun.magnified || gun.ads < 0.86);
   U.torch.value = +activeLamp;
   for (let k of ["wet", "hurt", "nv"]) U[k].value = state[k].value;
-  if (hero)
-    animate(
-      dt,
-      gun.ads,
-      player.bob,
-      gun.sway,
-      player.lean,
-      healing ? 0.48 : gun.reload / 1.65,
-      indoor(p),
-    );
-  else U.flash.value = gun.kick;
+  U.flash.value = gun.kick;
   surroundings(dt, p);
   draw(dt);
 }

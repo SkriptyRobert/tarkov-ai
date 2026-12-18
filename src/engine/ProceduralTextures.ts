@@ -137,3 +137,76 @@ mats.smoke = new T.MeshStandardMaterial({
   roughness: 0.21,
   envMapIntensity: 1.5,
 });
+
+function makeCamo(
+  palette: [string, string, string, string],
+  seedBase: number,
+  plaid = false,
+) {
+  const c = canvas(256, 256);
+  let s = seedBase | 0;
+  const rnd = () => {
+    s = (s * 1664525 + 1013904223) | 0;
+    return ((s >>> 0) % 10000) / 10000;
+  };
+  c.fillStyle = palette[0];
+  c.fillRect(0, 0, 256, 256);
+  if (plaid) {
+    c.globalAlpha = 0.42;
+    for (let k = 0; k < 256; k += 32) {
+      c.fillStyle = palette[1];
+      c.fillRect(k, 0, 14, 256);
+      c.fillRect(0, k, 256, 14);
+      c.fillStyle = palette[2];
+      c.fillRect(k + 20, 0, 4, 256);
+      c.fillRect(0, k + 20, 256, 4);
+    }
+    c.globalAlpha = 0.25;
+    for (let k = 0; k < 256; k += 32) {
+      c.fillStyle = palette[3];
+      c.fillRect(k + 6, 0, 2, 256);
+      c.fillRect(0, k + 6, 256, 2);
+    }
+    c.globalAlpha = 1;
+  } else {
+    for (let layer = 1; layer < 4; layer++) {
+      c.fillStyle = palette[layer];
+      const count = layer === 1 ? 52 : layer === 2 ? 42 : 34;
+      for (let i = 0; i < count; i++) {
+        const x = rnd() * 256;
+        const y = rnd() * 256;
+        const rx = 10 + rnd() * (layer === 1 ? 28 : 18);
+        const ry = 8 + rnd() * (layer === 1 ? 22 : 14);
+        const rot = rnd() * Math.PI;
+        for (const ox of [-256, 0, 256]) {
+          for (const oy of [-256, 0, 256]) {
+            c.save();
+            c.translate(x + ox, y + oy);
+            c.rotate(rot);
+            c.beginPath();
+            c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+        }
+      }
+    }
+  }
+  // Subtle fabric weave
+  c.fillStyle = "#00000014";
+  for (let i = 0; i < 600; i++) {
+    c.fillRect(rnd() * 256, rnd() * 256, 2, 2);
+  }
+  const tex = new T.CanvasTexture(c.canvas);
+  tex.wrapS = tex.wrapT = T.RepeatWrapping;
+  tex.repeat.set(2.2, 2.2);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
+export const camos = {
+  woodland: makeCamo(["#4d5939", "#374229", "#69553b", "#22261e"], 107),
+  urban: makeCamo(["#525860", "#3a4047", "#747b85", "#24282e"], 219),
+  desert: makeCamo(["#9c8d6e", "#7c6d4f", "#baab89", "#4f4433"], 331),
+  flannel: makeCamo(["#28464e", "#1b3038", "#3d6b73", "#151f24"], 443, true),
+};

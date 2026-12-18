@@ -1,3 +1,5 @@
+import { clearDistantWeapons, distantWeapon } from "../world/DistantWeapon";
+import { armRig, followWeapon, holdWeapon, legRig, stepLeg } from "./FieldRig";
 import {
   patrolPlan,
   follow,
@@ -32,6 +34,85 @@ import { save } from "./GameState";
 import { weight } from "./GridInventory";
 import { bagHeavyKg } from "./HideoutUpgrades";
 import { model } from "../world/AssetManager";
+import {
+  GEAR_DEFS,
+  type SoldierGear,
+  type WeaponLoadout,
+  attachGearToSoldier,
+  buildWeaponObject,
+} from "./ModularData";
+
+const SCAV_HELMETS = ["helmet_beanie", "helmet_fast", ""];
+const SCAV_VESTS = ["vest_light", "vest_plate", ""];
+const SCAV_PACKS = ["pack_sling", "pack_assault", ""];
+const CAMO_TINTS = [0xffffff, 0xd8dec8, 0xcad2d9, 0xe0d2bc];
+
+function rollEnemyLoadout(
+  i: number,
+  squad: number,
+  seed: number,
+): { gear: SoldierGear; wepMods: WeaponLoadout } {
+  if (i === 0) {
+    return {
+      gear: {
+        helmet: "helmet_altyn",
+        vest: "vest_heavy",
+        pack: "pack_raid",
+      },
+      wepMods: {
+        optic: "optic_4x_acog",
+        grip: "grip_vertical",
+        stock: "stock_heavy",
+      },
+    };
+  }
+  if (i < 3) {
+    return {
+      gear: {
+        helmet: "helmet_fast",
+        vest: "vest_plate",
+        pack: "pack_assault",
+      },
+      wepMods: {
+        optic: i === 1 ? "rds_holo" : "rds_tube",
+        grip: "grip_angled",
+        stock: "stock_tactical",
+      },
+    };
+  }
+  const v = (i * 3 + squad + seed) >>> 0;
+  return {
+    gear: {
+      helmet: SCAV_HELMETS[v % SCAV_HELMETS.length],
+      vest: SCAV_VESTS[(v >> 1) % SCAV_VESTS.length],
+      pack: SCAV_PACKS[(v + i) % SCAV_PACKS.length],
+    },
+    wepMods:
+      v % 3 === 0
+        ? {
+            optic: v % 2 ? "rds_open_reflex" : "optic_2x_prism",
+            grip: "grip_stubby",
+          }
+        : v % 5 === 0
+          ? { stock: "stock_folding", muzzle: "att_suppressor" }
+          : v % 7 === 0
+            ? { optic: "optic_6x_lpvo" }
+            : {},
+  };
+}
+
+function tintUniform(root: T.Object3D, hex: number) {
+  root.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return;
+    const mat = o.material as T.MeshStandardMaterial;
+    if (!/^(Body|Bottom|material_6|Glove)(?:\.\d+)?$/.test(mat.name)) return;
+    if (!o.userData.clonedUniform) {
+      o.material = mat.clone();
+      o.userData.clonedUniform = true;
+    }
+    (o.material as T.MeshStandardMaterial).color.setHex(hex);
+  });
+}
 
 const V = T.Vector3,
   rand = Math.random;
@@ -60,14 +141,19 @@ function spawn(role: string) {
   g.add(body);
   g.visible = false;
   scene.add(g);
-  const arms = [new T.Group(), new T.Group()],
+  const arms = [] as ReturnType<typeof armRig>[],
     held = new T.Group();
   body.add(held);
   return {
     route: null as Route | null,
     body,
     arms,
+    feet: [] as ReturnType<typeof legRig>[],
+    gait: 0,
+    parts: [] as string[],
     held,
+    nearArt: new T.Group(),
+    farArt: new T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>(),
     fall: 0,
     g,
     role,
@@ -101,12 +187,14 @@ function spawn(role: string) {
     stride: 0,
     lookYaw: 0,
     scanPhase: rand() * 6.28,
+    gear: {} as SoldierGear,
+    gunIdx: 3,
   };
 }
 
 export type Mob = ReturnType<typeof spawn>;
 
-const loadouts = [3, 6, 7, 0, 8, 1, 2, 3, 7, 1];
+const loadouts = [3, 6, 7, 10, 8, 1, 2, 9, 10, 0];
 export const mobs = Array.from({ length: population }, (_, i) =>
   spawn(elite[i] || "Scav"),
 );
@@ -152,52 +240,70 @@ function tickTracers(dt: number) {
 
 export function resetAI() {
   clearTracers();
+  clearDistantWeapons();
   hasPrevPlayer = false;
   const plans = patrolPlan();
+  const raidSeed = Math.floor(rand() * 12);
   mobs.forEach((a, i) => {
     const prof = profile(a.role);
     a.route = plans[i];
     a.home.copy(a.route.path[a.route.next - 1]);
     a.g.rotation.y = 0;
-    if (!a.held.children.length) {
-      const avatar = model(
-        i === 0 ? "boss_foreman" : i < 3 ? "guard_tactical" : "scav_tactical",
-      );
-      if (i > 0) {
-        const tint = new T.Color(
-          [0x9ca7af, 0xe9c596, 0xdbe3b0, 0x829bad][plans[i].squad % 4],
-        );
-        avatar.traverse((o) => {
-          if (
-            o instanceof T.Mesh &&
-            /olive|cloth|fatigue/.test(o.material.name)
-          ) {
-            o.material = o.material.clone();
-            o.material.color.multiply(tint);
-          }
-        });
-      }
+    if (!a.body.getObjectByName("tactical_soldier")) {
+      const avatar = model("tactical_soldier");
       a.body.add(avatar);
       a.legs.forEach((pivot, j) => {
         const limb = avatar.getObjectByName(j ? "legR" : "legL")!;
-        pivot.position.y = 0.94;
         a.body.add(pivot);
-        pivot.attach(limb);
+        a.feet.push(legRig(limb, pivot, j ? -0.108 : 0.108));
+        avatar.getObjectByName(j ? "armR" : "armL")!.removeFromParent();
+        const arm = armRig();
+        a.body.add(arm.root);
+        a.arms.push(arm);
       });
-      a.arms.forEach((pivot, j) => {
-        const limb = avatar.getObjectByName(j ? "armR" : "armL")!;
-        pivot.position.set(j ? 0.29 : -0.29, 1.43, -0.07);
-        a.body.add(pivot);
-        pivot.attach(limb);
-      });
-      const prop = model(arsenal[loadouts[i % loadouts.length]].asset);
-      prop.getObjectByName("gloves")?.removeFromParent();
-      prop.getObjectByName("hands")?.removeFromParent();
-      a.held.add(prop);
     }
-    a.held.position.set(0, 1.145, 0.42);
-    a.held.rotation.set(0, -1.24, 0);
-    a.arms.forEach((l) => l.rotation.set(0, 0, 0));
+    const { gear, wepMods } = rollEnemyLoadout(i, plans[i].squad, raidSeed);
+    a.gear = gear;
+    a.gunIdx = loadouts[(i + (i >= 3 ? raidSeed : 0)) % loadouts.length];
+    attachGearToSoldier(a.body, gear);
+    tintUniform(
+      a.body,
+      i === 0
+        ? 0xc2b8a3
+        : CAMO_TINTS[(i + plans[i].squad + raidSeed) % CAMO_TINTS.length],
+    );
+    a.body.scale.setScalar(
+      i === 0 ? 1.06 : i < 3 ? 1.01 : 0.985 + (i % 3) * 0.012,
+    );
+    a.held.clear();
+    const gunAsset = arsenal[a.gunIdx].asset;
+    const parts: WeaponLoadout = a.gunIdx === 0 ? {} : wepMods;
+    if (gunAsset === "night") delete parts.muzzle;
+    const prop = buildWeaponObject(gunAsset, parts);
+    a.parts = Object.values(parts);
+    a.nearArt = prop;
+    a.farArt = distantWeapon(prop, JSON.stringify([gunAsset, parts]));
+    holdWeapon(a.held, prop, gunAsset, parts, a.arms);
+    a.farArt.position.copy(prop.position);
+    a.farArt.visible = false;
+    a.held.add(a.farArt);
+    const tip = prop.getObjectByName("mount_muzzle");
+    a.held.add(a.flash);
+    if (tip) {
+      a.flash.position.copy(tip.position).add(prop.position);
+    } else {
+      a.flash.position.set(0.59, 0.06, 0);
+    }
+    a.held.position.set(-0.112, 1.25, 0.365);
+    a.held.rotation.set(0, -1.34, -0.32, "YZX");
+    followWeapon(a.held, a.arms);
+    a.gait = 0;
+    for (const foot of a.feet) {
+      foot.planted = false;
+      foot.knee.rotation.x = foot.lift = 0;
+      foot.ankle.quaternion.identity();
+    }
+    a.crouchLerp = 0;
     a.fall = 0;
     a.body.rotation.set(0, 0, 0);
     a.body.position.set(0, 0, 0);
@@ -205,7 +311,8 @@ export function resetAI() {
     a.g.position.copy(a.home);
     a.prevPos.copy(a.home);
     a.g.visible = true;
-    a.maxHp = a.hp = i === 0 ? 235 : i < 3 ? 128 : 65;
+    const vestBonus = gear.vest ? (GEAR_DEFS[gear.vest]?.armor ?? 0) * 0.35 : 0;
+    a.maxHp = a.hp = Math.round((i === 0 ? 235 : i < 3 ? 128 : 65) + vestBonus);
     a.state = "PATROL";
     a.tactic = "HOLD";
     a.tacticTimer = 0;
@@ -228,7 +335,7 @@ export function resetAI() {
     a.crouch = false;
     a.coverCrouch = false;
     a.crouchLerp = 0;
-    a.stride = 0;
+    a.stride = 0.5;
     a.lookYaw = 0;
   });
 }
@@ -410,7 +517,10 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
     a.flash.visible = false;
     a.crouch = false;
     const v = a.g.position,
-      i = loadouts[mobs.indexOf(a) % loadouts.length];
+      wep = arsenal[a.gunIdx] ?? arsenal[0];
+    const gearDrops = [a.gear.vest, a.gear.helmet, a.gear.pack]
+      .filter((id): id is string => !!id && !!GEAR_DEFS[id])
+      .map((id) => GEAR_DEFS[id].lootName);
     add(
       a.role === "Scav"
         ? "Prohledat Scava"
@@ -420,9 +530,11 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
       v.x,
       v.y + 0.34,
       v.z,
-      arsenal[i].name,
-      arsenal[i].ammo.at(-1)!,
+      wep.name,
+      ...(wep.ammo.length ? [wep.ammo.at(-1)!] : []),
       "Roubly",
+      ...a.parts,
+      ...gearDrops,
       ...(a.role === elite[0]
         ? ["Office key", "GPU", "Bitcoin"]
         : ["Watch", rand() > 0.5 ? "IFAK" : "Frag"]),
@@ -458,11 +570,9 @@ export function collapse(dt: number) {
       a.body.rotation.x = -Math.PI * 0.5 * k;
       a.body.rotation.z = 0.19 * k;
       a.body.position.set(0, 0.35 * k, 0.88 * k);
-      a.arms.forEach((l, j) =>
-        l.rotation.set(1.34 * k, 0, (j ? 0.85 : -0.57) * k, "ZXY"),
-      );
       a.held.rotation.set(1.57 * k, -1.24 * (1 - k), -0.34 * k);
       a.held.position.set(-0.81 * k, 1.145 - 0.23 * k, 0.42 - 0.72 * k);
+      followWeapon(a.held, a.arms, k);
       a.legs[0].rotation.z = -0.29 * k;
       a.legs[1].rotation.z = 0.22 * k;
     }
@@ -534,7 +644,10 @@ function pickPeekSpot(a: Mob, threat: T.Vector3): T.Vector3 | null {
       cand.y = fy;
       if (blocked(cand, 0.36, 1.72)) continue;
       const eye = cand.clone().add(new V(0, 1.48, 0));
-      const targetEye = camera.position.y > p.y + 0.2 ? camera.position : p.clone().add(new V(0, 1.35, 0));
+      const targetEye =
+        camera.position.y > p.y + 0.2
+          ? camera.position
+          : p.clone().add(new V(0, 1.35, 0));
       if (hasLOS(eye, targetEye)) return cand;
     }
   }
@@ -559,7 +672,8 @@ function moveMob(
     if (Math.abs(fy - pos.y) > 0.48) return null;
     probe.y = fy;
     if (isPitHazard(probe, onStairPath)) return null;
-    if (blocked(probe, 0.34, a.crouch ? 1.2 : 1.68)) return null;
+    if (blocked(probe, 0.34, (1.88 - 0.46 * a.crouchLerp) * a.body.scale.y))
+      return null;
     if (probe.distanceTo(p) < 0.85 && probe.distanceTo(p) < pos.distanceTo(p))
       return null;
     return fy;
@@ -571,13 +685,21 @@ function moveMob(
     let placed = false;
 
     // 1. Direct desired move
-    const fy0 = tryStep(pos.x + desiredDir.x * step, pos.z + desiredDir.z * step);
+    const fy0 = tryStep(
+      pos.x + desiredDir.x * step,
+      pos.z + desiredDir.z * step,
+    );
     if (fy0 !== null) {
       pos.set(pos.x + desiredDir.x * step, fy0, pos.z + desiredDir.z * step);
       placed = true;
     } else {
       // 2. Steer left/right around local obstacles
-      for (const ang of [0.58 * a.side, -0.58 * a.side, 1.08 * a.side, -1.08 * a.side]) {
+      for (const ang of [
+        0.58 * a.side,
+        -0.58 * a.side,
+        1.08 * a.side,
+        -1.08 * a.side,
+      ]) {
         const c = Math.cos(ang),
           s = Math.sin(ang);
         const rx = desiredDir.x * c - desiredDir.z * s;
@@ -663,11 +785,13 @@ function moveMob(
 }
 
 const onStair = (y: number) =>
-  (y > 0.15 && y < 3.75) ||
-  (y < -0.15 && y > -4.9) ||
-  (y < -5.1 && y > -5.9);
+  (y > 0.15 && y < 3.75) || (y < -0.15 && y > -4.9) || (y < -5.1 && y > -5.9);
 
-function followNavPath(a: Mob, target: T.Vector3, dt: number): { dir: T.Vector3; onStairPath: boolean; arrived: boolean } {
+function followNavPath(
+  a: Mob,
+  target: T.Vector3,
+  dt: number,
+): { dir: T.Vector3; onStairPath: boolean; arrived: boolean } {
   const pos = a.g.position;
   a.repath -= dt;
   const targetMoved = target.distanceToSquared(a.lastPathGoal) > 5.5;
@@ -688,8 +812,7 @@ function followNavPath(a: Mob, target: T.Vector3, dt: number): { dir: T.Vector3;
   }
   const active = a.path[a.pathIdx] ?? target;
   const distToEnd = Math.hypot(target.x - pos.x, target.z - pos.z);
-  const arrived =
-    distToEnd < 0.5 && Math.abs(target.y - pos.y) < 0.9;
+  const arrived = distToEnd < 0.5 && Math.abs(target.y - pos.y) < 0.9;
 
   const onStairPath =
     onStair(pos.y) ||
@@ -737,12 +860,21 @@ export function ai(dt: number, t: number) {
       : p.clone().add(new V(0, player.crouch ? 0.9 : 1.4, 0));
 
   for (const a of mobs) {
-    if (a.hp <= 0) continue;
     const pos = a.g.position;
-    a.g.visible = pos.distanceToSquared(p) < 92 * 92;
+    const distSq = pos.distanceToSquared(p);
+    const cutoff =
+      ((a.farArt.visible ? 24 : 28) * camera.zoom * 71) / camera.fov;
+    a.farArt.visible = distSq > cutoff * cutoff;
+    a.nearArt.visible = !a.farArt.visible;
+    if (a.hp <= 0) continue;
+    a.g.visible = distSq < 92 * 92;
 
     const prof = profile(a.role);
-    const eye = new V(pos.x, pos.y + (a.crouch ? 1.12 : 1.5), pos.z);
+    const eye = new V(
+      pos.x,
+      pos.y + 1.65 * a.body.scale.y + a.body.position.y,
+      pos.z,
+    );
     const d = targetPoint.clone().sub(eye);
     const r = d.length() || 0.001;
     d.divideScalar(r);
@@ -752,7 +884,11 @@ export function ai(dt: number, t: number) {
     a.tacticTimer -= dt;
     if (a.reload > 0) a.reload = Math.max(0, a.reload - dt);
     a.flash.visible =
-      a.state === "COMBAT" && a.delay > 0.106 && a.delay < 0.162;
+      !a.parts.includes("att_suppressor") &&
+      a.gunIdx !== 4 &&
+      a.state === "COMBAT" &&
+      a.delay > 0.106 &&
+      a.delay < 0.162;
 
     // 1. Acoustic footstep check
     if (stepNoise > 0 && r < stepNoise) {
@@ -809,8 +945,7 @@ export function ai(dt: number, t: number) {
           ? 0.65
           : 1.0;
       const nightFactor = save.night && !lit ? 0.72 : 1.0;
-      const stateFactor =
-        a.state === "COMBAT" ? 9 : a.alert > 0 ? 3.5 : 1.9;
+      const stateFactor = a.state === "COMBAT" ? 9 : a.alert > 0 ? 3.5 : 1.9;
       a.detect = Math.min(
         1,
         a.detect +
@@ -841,7 +976,11 @@ export function ai(dt: number, t: number) {
     let faceDir: T.Vector3 | null = null;
     let onStairPath = onStair(pos.y);
 
-    if (a.tactic === "EVADE" && a.tacticTimer > 0 && pos.distanceTo(a.goal) > 0.6) {
+    if (
+      a.tactic === "EVADE" &&
+      a.tacticTimer > 0 &&
+      pos.distanceTo(a.goal) > 0.6
+    ) {
       const nav = followNavPath(a, a.goal, dt);
       moveDir.copy(nav.dir);
       moveSpeed = prof.sprintSpeed;
@@ -869,9 +1008,7 @@ export function ai(dt: number, t: number) {
           a.tacticTimer < 0.3);
 
       if (readyToShoot && a.delay <= 0) {
-        const muzzle = eye
-          .clone()
-          .add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
+        const muzzle = eye.clone().add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
         const aimDir = targetPoint.clone().sub(muzzle).normalize();
         const hitDist = trace(muzzle, aimDir, r + 2);
         const tracerEnd = muzzle
@@ -1003,7 +1140,9 @@ export function ai(dt: number, t: number) {
           if (wallDist > 1.5) {
             spawnTracer(
               muzzle,
-              muzzle.clone().addScaledVector(cornerAim, Math.min(cDist, wallDist)),
+              muzzle
+                .clone()
+                .addScaledVector(cornerAim, Math.min(cDist, wallDist)),
             );
             shot(1, false, indoor(pos), pos);
             a.ammo--;
@@ -1013,9 +1152,7 @@ export function ai(dt: number, t: number) {
         a.state = "INVESTIGATE";
         if (a.tactic !== "COVER" && a.tactic !== "FLANK") {
           a.tactic = "ADVANCE";
-          const lead = a.lastSeen
-            .clone()
-            .addScaledVector(a.lastVel, 0.85);
+          const lead = a.lastSeen.clone().addScaledVector(a.lastVel, 0.85);
           a.goal.copy(clearSegment(a.lastSeen, lead) ? lead : a.lastSeen);
           a.repath = 0;
         }
@@ -1115,6 +1252,7 @@ export function ai(dt: number, t: number) {
     }
 
     // 4. Execute movement with wall sliding, separation & pit protection
+    a.prevPos.copy(pos);
     const actualMoved = moveMob(a, moveDir, moveSpeed, dt, onStairPath);
     const actualSpeed = dt > 0.0001 ? actualMoved / dt : 0;
 
@@ -1131,7 +1269,8 @@ export function ai(dt: number, t: number) {
           Math.sin(targetYaw - a.g.rotation.y),
           Math.cos(targetYaw - a.g.rotation.y),
         );
-        a.g.rotation.y += diff * Math.min(1, dt * (a.state === "COMBAT" ? 12 : 7.5));
+        a.g.rotation.y +=
+          diff * Math.min(1, dt * (a.state === "COMBAT" ? 12 : 7.5));
       }
     } else if (a.state === "PATROL" && a.route!.wait > 0) {
       // Turn head/body gently at patrol stops
@@ -1140,29 +1279,67 @@ export function ai(dt: number, t: number) {
 
     // 6. Visual crouch, weapon posture, and speed-matched leg animation
     a.crouchLerp += ((a.crouch ? 1 : 0) - a.crouchLerp) * Math.min(1, dt * 10);
-    a.body.position.y = -0.32 * a.crouchLerp;
-
-    const alertPose = a.state === "COMBAT" || a.state === "INVESTIGATE" ? 1 : 0;
-    const kick =
-      a.state === "COMBAT" && a.delay > 0.05 && a.delay < 0.16 ? 0.04 : 0;
-    a.held.position.y +=
-      (1.145 + alertPose * 0.065 - kick * 0.2 - a.held.position.y) *
-      Math.min(1, dt * 10);
-    a.held.position.z +=
-      (0.42 - kick + alertPose * 0.03 - a.held.position.z) *
-      Math.min(1, dt * 10);
-
-    if (actualSpeed > 0.15) {
-      a.stride += actualSpeed * dt * 3.1;
-      const amp = Math.min(0.44, actualSpeed * 0.135);
-      a.legs[0].rotation.x = Math.sin(a.stride) * amp - 0.25 * a.crouchLerp;
-      a.legs[1].rotation.x =
-        Math.sin(a.stride + Math.PI) * amp + 0.15 * a.crouchLerp;
-    } else {
-      a.legs[0].rotation.x +=
-        (-0.55 * a.crouchLerp - a.legs[0].rotation.x) * Math.min(1, dt * 10);
-      a.legs[1].rotation.x +=
-        (0.35 * a.crouchLerp - a.legs[1].rotation.x) * Math.min(1, dt * 10);
+    const scale = a.body.scale.y;
+    const walking = actualSpeed > 0.08;
+    const approach = Math.min(1, dt * 14);
+    a.gait += ((walking ? 1 : 0) - a.gait) * approach;
+    const strideLength =
+      T.MathUtils.clamp(0.36 + 0.18 * actualSpeed, 0.42, 0.77) *
+      (1 - 0.33 * a.crouchLerp);
+    if (!walking && a.gait < 0.05) a.stride = 0.5;
+    if (walking)
+      a.stride = (a.stride + actualMoved / (strideLength * scale)) % 2;
+    const bounce = -0.018 * Math.cos(2 * Math.PI * a.stride) * a.gait;
+    a.body.position.y =
+      scale *
+      (-0.46 * a.crouchLerp +
+        (1 - a.crouchLerp) * (-0.016 - 0.035 * a.gait + bounce));
+    const wave = Math.sin(a.stride * Math.PI) * a.gait;
+    a.body.position.x = wave * 0.023 * scale;
+    if (!a.g.visible) {
+      a.feet[0].planted = a.feet[1].planted = false;
+      continue;
     }
+    const dx = pos.x - a.prevPos.x,
+      dz = pos.z - a.prevPos.z;
+    const travel = a.g.rotation.y;
+    for (let i = 0; i < 2; i++) {
+      stepLeg(
+        a.feet[i],
+        a.body,
+        pos,
+        travel,
+        (a.stride + i) % 2,
+        dx,
+        dz,
+        actualMoved,
+        strideLength,
+        walking,
+        dt,
+      );
+    }
+    const ready = a.state === "COMBAT" || a.state === "INVESTIGATE";
+    const kick = ready && a.delay > 0.05 && a.delay < 0.16 ? 0.032 : 0;
+    const weapon = a.held;
+    const reload = a.reload > 0;
+    weapon.position.y +=
+      ((reload ? 1.22 : ready ? 1.405 : 1.265) +
+        bounce * 0.5 +
+        Math.sin(t * 2 + a.scanPhase) * 0.005 -
+        weapon.position.y) *
+      approach;
+    weapon.position.z +=
+      ((a.gunIdx === 0 ? 0.51 : 0.35) - kick - weapon.position.z) * approach;
+    weapon.rotation.z +=
+      ((reload ? 0.28 : ready ? 0.01 : -0.31) +
+        wave * 0.04 +
+        kick -
+        weapon.rotation.z) *
+      approach;
+    weapon.rotation.y +=
+      ((ready ? -1.53 : -1.31) - weapon.rotation.y) * approach;
+    weapon.rotation.x +=
+      ((reload ? -0.58 : wave * 0.045) - weapon.rotation.x) * approach;
+    followWeapon(weapon, a.arms);
   }
 }

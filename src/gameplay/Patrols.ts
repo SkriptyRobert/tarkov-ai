@@ -825,7 +825,7 @@ export function patrolPlan() {
       continue;
     }
     const count = Math.min(population - orders.length, squad < 2 ? 3 : 2);
-    const speed = 0.88 + Math.random() * 0.36;
+    const speed = 1.24 + Math.random() * 0.32;
     for (let j = 0; j < count; j++) {
       used.push(path[j * 2]);
       orders.push({ squad, path, next: j * 2 + 1, speed, wait: 0 });
