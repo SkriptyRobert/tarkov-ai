@@ -1,3 +1,4 @@
+import { clearDistantWeapons, distantWeapon } from "../world/DistantWeapon";
 import { armRig, followWeapon, holdWeapon, legRig, stepLeg } from "./FieldRig";
 import {
   patrolPlan,
@@ -151,6 +152,8 @@ function spawn(role: string) {
     gait: 0,
     parts: [] as string[],
     held,
+    nearArt: new T.Group(),
+    farArt: new T.Mesh<T.BufferGeometry, T.MeshLambertMaterial>(),
     fall: 0,
     g,
     role,
@@ -237,6 +240,7 @@ function tickTracers(dt: number) {
 
 export function resetAI() {
   clearTracers();
+  clearDistantWeapons();
   hasPrevPlayer = false;
   const plans = patrolPlan();
   const raidSeed = Math.floor(rand() * 12);
@@ -277,7 +281,12 @@ export function resetAI() {
     if (gunAsset === "night") delete parts.muzzle;
     const prop = buildWeaponObject(gunAsset, parts);
     a.parts = Object.values(parts);
+    a.nearArt = prop;
+    a.farArt = distantWeapon(prop, JSON.stringify([gunAsset, parts]));
     holdWeapon(a.held, prop, gunAsset, parts, a.arms);
+    a.farArt.position.copy(prop.position);
+    a.farArt.visible = false;
+    a.held.add(a.farArt);
     const tip = prop.getObjectByName("mount_muzzle");
     a.held.add(a.flash);
     if (tip) {
@@ -851,9 +860,14 @@ export function ai(dt: number, t: number) {
       : p.clone().add(new V(0, player.crouch ? 0.9 : 1.4, 0));
 
   for (const a of mobs) {
-    if (a.hp <= 0) continue;
     const pos = a.g.position;
-    a.g.visible = pos.distanceToSquared(p) < 92 * 92;
+    const distSq = pos.distanceToSquared(p);
+    const cutoff =
+      ((a.farArt.visible ? 24 : 28) * camera.zoom * 71) / camera.fov;
+    a.farArt.visible = distSq > cutoff * cutoff;
+    a.nearArt.visible = !a.farArt.visible;
+    if (a.hp <= 0) continue;
+    a.g.visible = distSq < 92 * 92;
 
     const prof = profile(a.role);
     const eye = new V(
@@ -1282,6 +1296,10 @@ export function ai(dt: number, t: number) {
         (1 - a.crouchLerp) * (-0.016 - 0.035 * a.gait + bounce));
     const wave = Math.sin(a.stride * Math.PI) * a.gait;
     a.body.position.x = wave * 0.023 * scale;
+    if (!a.g.visible) {
+      a.feet[0].planted = a.feet[1].planted = false;
+      continue;
+    }
     const dx = pos.x - a.prevPos.x,
       dz = pos.z - a.prevPos.z;
     const travel = a.g.rotation.y;

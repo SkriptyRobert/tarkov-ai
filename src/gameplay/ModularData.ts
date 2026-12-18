@@ -400,8 +400,8 @@ export function soldierStats(gear: SoldierGear = {}) {
 
 export function attachmentScale(asset: string, slot: WeaponModSlot) {
   if (asset === "pm_makarov")
-    return slot === "optic" ? 0.73 : slot === "muzzle" ? 0.68 : 1;
-  if ((asset === "mp5" || asset === "rys") && slot === "optic") return 0.88;
+    return slot === "optic" ? 0.8 : slot === "muzzle" ? 0.68 : 1;
+  if (slot === "optic") return asset === "mp5" || asset === "rys" ? 1 : 1.09;
   return 1;
 }
 

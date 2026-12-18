@@ -31,7 +31,7 @@ parts=[]
 def piece(mat,x,y,z,w,d,h,b=0,tilt=0,axis=None):
     bm=bmesh.new()
     if axis:
-        bmesh.ops.create_cone(bm,cap_ends=True,segments=24,radius1=w,radius2=w,depth=h)
+        bmesh.ops.create_cone(bm,cap_ends=True,segments=12 if w<=6 else 20,radius1=w,radius2=w,depth=h)
         bm.transform(Matrix.Rotation(pi/2,4,{'X':'Y','Y':'X','Z':'Z'}[axis]))
     else:
         bmesh.ops.create_cube(bm,size=1)
