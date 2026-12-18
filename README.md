@@ -1,26 +1,28 @@
-# Sever 17 · Slévárna (`tarkov-ai`)
+# Sever 17 · Foundry (`tarkov-ai`)
 
-Taktická 3D extraction střílečka v prohlížeči postavená na TypeScriptu, Three.js a Vite.
+Browser 3D tactical extraction shooter built with TypeScript, Three.js, and Vite.
 
-## Spuštění
+## Play
 
-```powershell
+- **GitHub Pages:** https://skriptyrobert.github.io/tarkov-ai/
+- **itch.io:** https://bertsoftware.itch.io/sever-17-foundry
+
+## Local Setup
+
+```bash
 npm install
-npm run dev
+npm run dev       # http://127.0.0.1:5174/
+npm run build     # TypeScript check + production bundle
 ```
 
-Hra poběží lokálně na adrese vypsané Vite (hlavní cesta i `/foundry/`).
+## Contributing
 
-## Sestavení a QA kontrola
+Contributions are welcome!
 
-```powershell
-npm run build
-npm run qa:foundry
-node foundry/expansion.mjs
-node foundry/routes.mjs
-node foundry/live.mjs
-```
+- **Humans:** see [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **AI coding agents:** follow [AGENTS.md](./AGENTS.md)
+- **Level & assets:** see [FOUNDRY.md](./FOUNDRY.md) and [CHANGELOG.md](./CHANGELOG.md)
 
-## Vývojový workflow
+## License & Assets
 
-Pravidla vývoje, zakládání větví z `main`, povinné testy před MR a vedení záznamů změn jsou popsány v [AGENTS.md](./AGENTS.md). Historie změn je v [CHANGELOG.md](./CHANGELOG.md) a detaily k mapě Slévárny v [FOUNDRY.md](./FOUNDRY.md).
+Code is licensed under the [MIT License](./LICENSE). Third-party 3D models retain their CC-BY attributions in [public/assets/models/sources.txt](./public/assets/models/sources.txt).

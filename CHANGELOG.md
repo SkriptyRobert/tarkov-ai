@@ -7,6 +7,9 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Technické
+- Veřejné repozitářové dokumenty v angličtině (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FOUNDRY.md`), `LICENSE` (MIT) a metadata v `package.json`.
+
 ### Přidáno
 - **3zónové hitboxy a oddělená výdrž zbroje (`CombatMath.ts`, `Ballistics.ts`, `MedicalSystem.ts`, `EnemyAI.ts`)**: samostatné zásahové zóny **hlava/helma (`2.2×`)**, **trup/vesta (`1.0×`)** a **nechráněné končetiny (`0.7×`)** s výpočtem penetrace vs. efektivní třídy zbroje a degradací výdrže pro hráče i všechny AI (včetně **Altynu** a **Heavy Armor** u Předáka).
 - **3 úrovně munice a vlastní ikony (`Arsenal.ts`, `GridInventory.ts`, `InventoryUI.ts`, `ammo_{flesh,balanced,ap}.glb`)**: každá ráže má munici **Flesh** (nízká penetrace, vysoké poškození těla / broky), **Balanced** (univerzální / jednotná střela pro M870) a **AP** (průbojná), s výběrem aktivní munice v batohu a novými barevně rozlišenými 3D modely i ikonami krabiček.
