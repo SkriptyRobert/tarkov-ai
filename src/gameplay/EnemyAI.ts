@@ -29,6 +29,7 @@ import { elite, profile, type RoleProfile } from "./BossAI";
 import { hurt } from "./MedicalSystem";
 import { ARMOR_SPECS, type HitZone, resolveArmorHit } from "./CombatMath";
 import { resetRaidKills, recordRaidKill } from "./Contracts";
+import { isTouchMode } from "../ui/TouchControls";
 import { cue, shot } from "../engine/AudioSynth";
 import { add } from "../world/Interactables";
 import { lamp } from "../engine/LightingWeather";
@@ -353,7 +354,17 @@ export function resetAI() {
     a.vestArmor = gear.vest ? (ARMOR_SPECS[gear.vest]?.maxDur ?? 0) : 0;
     a.heals = i === 0 ? 2 : 1;
     a.healCooldown = 0;
-    a.maxHp = a.hp = i === 0 ? 240 : i < 3 ? 125 : 85;
+    a.maxHp = a.hp = isTouchMode()
+      ? i === 0
+        ? 195
+        : i < 3
+          ? 105
+          : 68
+      : i === 0
+        ? 240
+        : i < 3
+          ? 125
+          : 85;
     a.state = "PATROL";
     a.tactic = "HOLD";
     a.tacticTimer = 0;
@@ -1146,11 +1157,12 @@ export function ai(dt: number, t: number) {
       a.lastVel.copy(playerVel);
       a.alert = 6.5;
 
-      // Return suppressing fire even while repositioning to cover if target is visible
+      const touch = isTouchMode();
+      // Return suppressing fire while repositioning on desktop; pause during cover sprints on mobile
       const readyToShoot =
         a.reload <= 0 &&
         (a.tactic !== "COVER" ||
-          r < 24 ||
+          (!touch && r < 24) ||
           pos.distanceTo(a.goal) < 0.8 ||
           a.tacticTimer < 0.5);
 
@@ -1169,7 +1181,7 @@ export function ai(dt: number, t: number) {
           pos,
         );
 
-        const firstShotScale = a.burst === 0 ? 0.78 : 1.0;
+        const firstShotScale = a.burst === 0 ? (touch ? 0.55 : 0.78) : 1.0;
         const stanceScale = player.sprint ? 0.48 : player.crouch ? 0.72 : 1.0;
         const moveScale =
           a.tactic === "FLANK" || a.tactic === "ADVANCE"
@@ -1198,12 +1210,14 @@ export function ai(dt: number, t: number) {
                 : "limbs";
           const aiAmmo =
             a.gunIdx === 2
-              ? "12g Slug"
+              ? touch
+                ? "12g Buckshot"
+                : "12g Slug"
               : a.gunIdx === 0
                 ? "9×18 PM"
                 : a.gunIdx === 1 || a.gunIdx === 6
                   ? "9×19 PST"
-                  : a.role === "Strážný" && rand() < 0.35
+                  : !touch && a.role === "Strážný" && rand() < 0.35
                     ? "5.45×39 BP"
                     : prof.ammoName;
           hurt(prof.damage, zone, aiAmmo);
