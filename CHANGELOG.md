@@ -17,6 +17,7 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 - **Odměny za eliminaci při extrakci (`Contracts.ts`)**: vyplacení bonusu za eliminované Scavy (`750 ₽`), Strážné (`1 800 ₽`) a Předáka (`8 500 ₽`) při úspěšné evakuaci.
 
 ### Vylepšeno
+- **Nižší šance na krvácení (`MedicalSystem.ts`)**: snížena pravděpodobnost vyvolání krvácení po zásahu (hlava při průstřelu `25 %` → `12 %`, končetiny `30 %` → `14 %`, trup `24 % / 10 %` → `11 % / 2 %`), aby nebylo nutné používat turniket po každé krátké přestřelce.
 - **Vyvážení obtížnosti Scavů a Strážných (~55 % na stupnici) (`BossAI.ts`, `EnemyAI.ts`)**: zmírněna přesnost (`0.24` / `0.29`), základní poškození (`26` / `30`), první výstřel v dávce (`0.62`), krycí střelba za běhu (`< 16 m`) a podíl `BP` munice u Strážných (`15 %`); Boss Předák i mobilní režim zůstávají beze změny.
 - **Popisy zbraní, detailní info u munice a tlačítko Seřadit ve skladu (`TraderUI.ts`, `WorkbenchUI.ts`, `InventoryUI.ts`, `GridInventory.ts`)**: u každé zbraně v obchodě, dílně i batohu/skladu se nyní zobrazuje její kompatibilní střelivo; u nábojů jsou popsané penetrace, účinek i kompatibilní zbraně; v hlavičce skladu přibylo tlačítko **↕ Seřadit** pro automatické srovnání předmětů.
 - **Původní obtížnost pro mobilní/dotykové ovládání (`BossAI.ts`, `EnemyAI.ts`)**: při hraní na telefonu (`isTouchMode()`) se automaticky aktivují mírnější profily Scavů, Strážných i Bosse (nižší dmg, kratší dávky, delší pauzy i reakce a méně agresivní přesuny), aby šlo hru pohodlně ovládat dotykem.
