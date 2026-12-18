@@ -9,6 +9,20 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.4.0] - 2026-12-18
+
+### Přidáno
+- **Vylepšování Úkrytu a statistiky operátora (`src/gameplay/HideoutUpgrades.ts`, `src/gameplay/GameState.ts`, `src/ui/HideoutUI.ts`, `src/ui/InventoryUI.ts`, `src/gameplay/MedicalSystem.ts`, `src/gameplay/WeaponSystem.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`)**:
+  - Přidány 3 stanice úkrytu (`Ošetřovna`, `Pracovní stůl`, `Zásobování`, každá Lv 0–2) využívající nalezený materiál ze skladu i batohu (`Šrouby`, `Svíčka`, `Kanystr`, `Flash disk`, `LEDX`, `GPU`, `Watch`, `IFAK`) s bonusy na max HP (`115`/`130`), sílu IFAK, odolnost krvácení, poškození a rychlost přebíjení (`+15 %`/`+25 %`), nosnost batohu (`34`/`38 kg`), výnos z prodeje (`+10 %`/`+20 %`) a startovní záložní výbavu.
+  - Přidáno sledování statistik (`save.stats`: počet raidů, přežití, eliminace).
+- **Volba denního / nočního raidu (`src/ui/HideoutUI.ts`, `src/gameplay/GameState.ts`, `src/gameplay/Contracts.ts`)**:
+  - Přepínač `☀ Den` / `☾ Noc (+3 000 ₽)` přímo v Úkrytu před vstupem do raidu s vyplacením nočního příplatku při evakuaci.
+- **Taktický hitmarker, zvuk zásahu a poplach generátoru (`src/ui/TacticalHUD.ts`, `src/gameplay/Ballistics.ts`, `src/engine/AudioSynth.ts`, `src/main.ts`, `src/style.css`)**:
+  - Přidán vizuální hitmarker uprostřed zaměřovače (zásah těla, headshot, eliminace), krevní efekt zásahu a procedurální zvukové potvrzení (`hit`, `kill`).
+  - Spuštění generátoru v cílové hale nyní vyvolá krátký poplach (`alarm`) a přiláká okolní hlídky (`noise` 38 m).
+
+---
+
 ## [0.3.4] - 2026-12-17
 
 ### Přidáno

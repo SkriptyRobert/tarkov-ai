@@ -8,6 +8,7 @@ import { mats } from "../engine/ProceduralTextures";
 import { player } from "./PlayerController";
 import { guns } from "./GridInventory";
 import { save, primary, has, use } from "./GameState";
+import { reloadSpeedMult } from "./HideoutUpgrades";
 import { cue } from "../engine/AudioSynth";
 import { med } from "./MedicalSystem";
 export const gun = {
@@ -233,7 +234,7 @@ export function weapon(dt: number, shoot: () => void) {
   let g = gun,
     a = player;
   if (g.reload) {
-    g.reload = Math.max(0, g.reload - dt);
+    g.reload = Math.max(0, g.reload - dt * reloadSpeedMult());
     if (!g.reload) {
       const pack = compatible[g.id].find(has);
       if (
