@@ -66,6 +66,34 @@ export function itemLabel(n: string) {
 }
 export const main = document.querySelector("main")!,
   hud = document.querySelector("aside")!;
+function itemMeta(n: string): string {
+  const gun = arsenal.find((a) => a.name === n);
+  if (gun) {
+    return `${currentLang === "en" ? "Ammo" : "Střelivo"}: ${gun.ammo.join(" / ")} · ${gun.cap} ${currentLang === "en" ? "rds" : "ran"}`;
+  }
+  const spec = AMMO_SPECS[n];
+  if (spec) {
+    const usedBy = arsenal
+      .filter((w) => w.ammo.includes(n))
+      .map((w) => w.name)
+      .join(", ");
+    const tierTxt =
+      spec.tier === "flesh"
+        ? currentLang === "en"
+          ? "Flesh (no armor pen)"
+          : "Flesh (bez průrazu)"
+        : spec.tier === "ap"
+          ? currentLang === "en"
+            ? "AP (Lv 2–3 pen)"
+            : "AP (průraz Lv 2–3)"
+          : currentLang === "en"
+            ? "Balanced (Lv 1–2)"
+            : "Univerzální (Lv 1–2)";
+    return `${tierTxt} · Pen ${spec.pen} · ${spec.hpMult.toFixed(2)}× HP${usedBy ? ` · [${usedBy}]` : ""}`;
+  }
+  return "";
+}
+
 export function grid(bag: boolean, container?: Item[]) {
   let g = container ?? (bag ? save.bag : save.stash),
     cols = bag ? bagCols() : container ? 6 : 10,
@@ -74,10 +102,15 @@ export function grid(bag: boolean, container?: Item[]) {
     heavyKg = bagHeavyKg(),
     wKg = weight(g),
     sellRate = sellFactor();
-  return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? `${cols}×${rows} · ${wKg.toFixed(1)}/${capKg} KG` : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, (wKg / capKg) * 100) + "%;background:" + (wKg > heavyKg ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${cols};grid-template-rows:repeat(${rows},var(--cell))">${g
+  const sortBtn =
+    !bag && !container
+      ? `<button id="sortStash" class="sortBtn" title="${currentLang === "en" ? "Auto-sort stash" : "Automaticky seřadit sklad"}">↕ ${tr("sortStash")}</button>`
+      : "";
+  return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? `${cols}×${rows} · ${wKg.toFixed(1)}/${capKg} KG` : container ? "6 × 6" : "10 × 10"}</small>${sortBtn}</h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, (wKg / capKg) * 100) + "%;background:" + (wKg > heavyKg ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${cols};grid-template-rows:repeat(${rows},var(--cell))">${g
     .map((a, i) => {
       let [w, h] = size(a);
-      return `<div data-item="${i}" title="${itemLabel(a.name)} • ₽${Math.floor((catalog[a.name] ?? 500) * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : (catalog[a.name] ?? 0) >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${itemLabel(a.name)}</span></div>`;
+      const extra = itemMeta(a.name);
+      return `<div data-item="${i}" title="${itemLabel(a.name)}${extra ? " · " + extra : ""} • ₽${Math.floor((catalog[a.name] ?? 500) * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : (catalog[a.name] ?? 0) >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${itemLabel(a.name)}</span></div>`;
     })
     .join("")}</div>`;
 }
@@ -115,12 +148,14 @@ function actions(
   const ammoSelected = !!(
     targetAmmoGun && getAmmoPref(targetAmmoGun) === a.name
   );
+  const meta = itemMeta(a.name);
   panel.innerHTML =
     "<h3>" +
     itemLabel(a.name) +
     "<small>" +
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
+    (meta ? `<p style="font-size:.76em;opacity:.82;margin:0 0 6px;line-height:1.3">${meta}</p>` : "") +
     (fromContainer ? `<button id="takeItem">${tr("takeItem")}</button>` : "") +
     (targetAmmoGun
       ? `<button id="selectAmmo"${ammoSelected ? " disabled" : ""}>${
