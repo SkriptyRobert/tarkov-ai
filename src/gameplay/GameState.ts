@@ -10,6 +10,16 @@ type Save = {
   mods: string[];
   night: boolean;
   high: boolean;
+  upgrades?: {
+    medbay?: number;
+    workbench?: number;
+    supply?: number;
+  };
+  stats?: {
+    raids?: number;
+    survived?: number;
+    kills?: number;
+  };
 };
 export const save: Save = JSON.parse(localStorage.sever17 || "null") ?? {
   cash: 24500,
@@ -19,7 +29,6 @@ export const save: Save = JSON.parse(localStorage.sever17 || "null") ?? {
   night: false,
   high: true,
 };
-save.night = false;
 if (!localStorage.sever17) {
   for (let n of [
     "MP5",
@@ -53,10 +62,17 @@ export function use(n: string) {
   return i >= 0 && save.bag.splice(i, 1).length > 0;
 }
 export function finish(win: boolean) {
+  const stats = save.stats ?? {};
+  save.stats = {
+    raids: (stats.raids ?? 0) + 1,
+    survived: (stats.survived ?? 0) + (win ? 1 : 0),
+    kills: stats.kills ?? 0,
+  };
+  const sellRate = 0.6 * (1 + (save.upgrades?.supply ?? 0) * 0.1);
   if (win)
     for (let a of save.bag)
       if (!put(save.stash, 10, a.name))
-        save.cash += Math.floor(catalog[a.name] * 0.6);
+        save.cash += Math.floor(catalog[a.name] * sellRate);
   save.bag = [];
   persist();
 }

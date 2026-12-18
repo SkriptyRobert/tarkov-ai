@@ -267,11 +267,28 @@ const cues: Record<string, Layer[]> = {
     [-4200, 0.13, 0.09],
     [1170, 0.03, 0.054],
   ],
+  hit: [
+    [-1800, 0.14, 0.055],
+    [145, 0.13, 0.06],
+  ],
+  kill: [
+    [108, 0.22, 0.14],
+    [-2600, 0.16, 0.075],
+  ],
+  alarm: [
+    [440, 0.09, 0.24],
+    [585, 0.08, 0.24, 0.24],
+    [440, 0.08, 0.28, 0.48],
+  ],
 };
 export function cue(n: string) {
   if (!ctx) return;
   const now = ctx.currentTime;
-  if (now - (lastCue.get(n) ?? -1) < (n === "radio" ? 0.55 : 0.04)) return;
+  if (
+    now - (lastCue.get(n) ?? -1) <
+    (n === "alarm" ? 1.0 : n === "radio" ? 0.55 : 0.04)
+  )
+    return;
   lastCue.set(n, now);
   play(n, cues[n] ?? cues.click);
 }

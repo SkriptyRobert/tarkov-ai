@@ -1,5 +1,6 @@
 import { sites } from "../world/Sites";
 import { save, has, use, persist } from "./GameState";
+import { NIGHT_BONUS } from "./HideoutUpgrades";
 import type { Target } from "../world/Interactables";
 import { tr } from "../ui/I18n";
 
@@ -68,9 +69,16 @@ export function claimContract(siteIndex: number): number {
 }
 
 export function collectContract(win: boolean) {
-  if (!win || !use("Kurýrní kufr")) return "";
+  let msg = "";
+  if (win && save.night) {
+    save.cash += NIGHT_BONUS;
+    msg += tr("evacNightBonus", {
+      bonus: NIGHT_BONUS.toLocaleString("cs"),
+    });
+  }
+  if (!win || !use("Kurýrní kufr")) return msg;
   save.readyJobs = [...(save.readyJobs ?? []), contract()];
-  return tr("evacReady");
+  return msg + tr("evacReady");
 }
 
 export function deliver(win: boolean) {
