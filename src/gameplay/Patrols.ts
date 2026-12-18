@@ -746,7 +746,7 @@ function walkable(v: Vector3) {
   );
 }
 
-function trail([x, y, z]: Post, used: Vector3[]) {
+function trail([x, y, z]: Post, used: Vector3[], minSpan = 9, stayLevel = false) {
   const origin = new Vector3(x, y, z),
     dirs = [
       new Vector3(1, 0, 0),
@@ -758,7 +758,12 @@ function trail([x, y, z]: Post, used: Vector3[]) {
     const start = origin
       .clone()
       .add(new Vector3(rand(11) - 5, 0, rand(11) - 5));
-    if (!walkable(start) || used.some((p) => p.distanceTo(start) < 6)) continue;
+    if (
+      !walkable(start) ||
+      (stayLevel && Math.abs(start.y - y) > 1.2) ||
+      used.some((p) => p.distanceTo(start) < 6)
+    )
+      continue;
     const nodes = [start],
       parent = [-1],
       seen = new Set([start.x * 512 + start.z]);
@@ -770,6 +775,7 @@ function trail([x, y, z]: Post, used: Vector3[]) {
           seen.has(id) ||
           v.distanceTo(origin) > 14 ||
           !walkable(v) ||
+          (stayLevel && Math.abs(v.y - y) > 1.2) ||
           !walkable(v.clone().lerp(nodes[i], 0.5))
         )
           continue;
@@ -780,7 +786,7 @@ function trail([x, y, z]: Post, used: Vector3[]) {
     }
     const choices = nodes
       .map((_, i) => i)
-      .filter((i) => nodes[i].distanceTo(start) > 9);
+      .filter((i) => nodes[i].distanceTo(start) > minSpan);
     if (!choices.length) continue;
     const path: Vector3[] = [];
     for (let i = choices[rand(choices.length)]; i !== -1; i = parent[i])
@@ -798,13 +804,22 @@ export function patrolPlan() {
   const orders: Route[] = [],
     used: Vector3[] = [];
   const primary = sites[contract()];
-  const boss: Post = Math.random() < 0.5 ? [0, 0, 0] : [35, -6, -5];
+  const bossZones: Post[] = isFoundry()
+    ? [
+        [0, 0, 0],
+        [0, -5, -26],
+        [35, -6, -5],
+      ]
+    : [
+        [0, 0, 0],
+        [35, -6, -5],
+      ];
+  const boss: Post = bossZones[rand(bossZones.length)];
   const jobs: Post[] = [
     [primary.x, 0, primary.z],
     ...sites.filter((s) => s !== primary).map((s) => [s.x, 0, s.z] as Post),
   ];
-  // Reserve the central hall for a single group. Keep the northern annex
-  // independent and redistribute the yard group to the rail depot.
+  // Reserve the boss zone for Předák and his guards; move overlapping posts out.
   const posts = [...depot];
   if (isFoundry()) {
     const east: Post = [50, 0, 5];
@@ -813,13 +828,19 @@ export function patrolPlan() {
     if (boss[1] === 0) {
       posts[0] = east;
       posts[1] = west;
-    } else if (Math.random() < 0.5) posts[0] = east;
-    else posts[1] = west;
+    } else if (boss[1] === -5) {
+      posts[4] = west;
+    } else if (boss[1] === -6) {
+      posts[3] = east;
+    }
   }
   const assigned = [boss, ...jobs, ...shuffle(posts)];
   for (let squad = 0; orders.length < population; squad++) {
     const post = assigned[squad % assigned.length];
-    const path = trail(post, used);
+    const stay = squad === 0 && boss[1] < -1;
+    const path =
+      trail(post, used, 9, stay) ??
+      (squad === 0 ? trail(post, used, 4, stay) : null);
     if (!path) {
       if (squad > 60) throw Error("Nelze sestavit trasy hlídek");
       continue;
