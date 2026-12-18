@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] - 2026-12-18
+
 ### Přidáno
 - **Vylepšování Úkrytu a statistiky operátora (`src/gameplay/HideoutUpgrades.ts`, `src/gameplay/GameState.ts`, `src/ui/HideoutUI.ts`, `src/ui/InventoryUI.ts`, `src/gameplay/MedicalSystem.ts`, `src/gameplay/WeaponSystem.ts`, `src/gameplay/PlayerController.ts`, `src/main.ts`)**:
   - Přidány 3 stanice úkrytu (`Ošetřovna`, `Pracovní stůl`, `Zásobování`, každá Lv 0–2) využívající nalezený materiál ze skladu i batohu (`Šrouby`, `Svíčka`, `Kanystr`, `Flash disk`, `LEDX`, `GPU`, `Watch`, `IFAK`) s bonusy na max HP (`115`/`130`), sílu IFAK, odolnost krvácení, poškození a rychlost přebíjení (`+15 %`/`+25 %`), nosnost batohu (`34`/`38 kg`), výnos z prodeje (`+10 %`/`+20 %`) a startovní záložní výbavu.
