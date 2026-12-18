@@ -1348,8 +1348,7 @@ aside .hitmark.kill svg {
   position: relative;
   flex: 1;
   min-height: 220px;
-  background:
-    radial-gradient(ellipse at 50% 42%, #29383c 0%, #10181b 78%);
+  background: radial-gradient(ellipse at 50% 42%, #29383c 0%, #10181b 78%);
   border: 1px solid #72807d44;
   cursor: grab;
   overflow: hidden;
@@ -1449,4 +1448,278 @@ aside .hitmark.kill svg {
 header button {
   padding: 0.85vh 0.9vw;
   font-size: 12px;
+}
+
+/* Supply room and field strip */
+.home {
+  --gold: #efb969;
+  background: radial-gradient(ellipse at 48% 28%, #2c3636, #101719 74%);
+  color: #e4e6dc;
+  overflow: auto;
+  justify-content: safe center;
+}
+.home header,
+.home footer,
+.home section,
+.wbLayout {
+  width: min(95vw, 1720px);
+  flex-shrink: 0;
+}
+.home header {
+  border-top: 2px solid #aeb8a9;
+  border-bottom-color: #566261;
+  flex-wrap: wrap;
+  gap: 0.65vw;
+  font-size: clamp(20px, 2.1vw, 36px);
+}
+.home header strong {
+  white-space: nowrap;
+  font-size: clamp(15px, 1.42vw, 25px);
+}
+.home header i,
+.home #start {
+  background: #bc5b37;
+}
+.home header button,
+.home footer button {
+  background: #243031;
+  border-color: #485756;
+}
+.home header button:hover,
+.home footer button:hover {
+  background: #344544;
+}
+.home header button.on,
+.home .wbViewModes .on,
+.home .wbGuns .on {
+  color: #171d1e;
+  background: var(--gold);
+}
+.home h3 {
+  background: #313e3e;
+  border-left: 3px solid #cc9450;
+  color: #e3e5da;
+  font: 700 12px/1.5 monospace;
+}
+.home h3 small,
+.home h3 b {
+  color: #c3ccc4;
+}
+.home .grid {
+  background-color: #0f1719;
+}
+@media (min-width: 821px) {
+  body:has(.home) {
+    --cell: min(3.55vw, 6.1vh, 64px);
+  }
+  .home section {
+    display: grid;
+    grid-template-columns: calc(10 * var(--cell)) calc(8 * var(--cell)) minmax(
+        0,
+        1fr
+      );
+    gap: 1.35vw;
+  }
+  .home article:last-child {
+    min-width: 0;
+  }
+  .home article {
+    overflow: auto;
+  }
+  .home .shop button {
+    display: grid;
+    grid-template-columns: 18% minmax(0, 1fr) auto;
+    gap: 7px;
+    min-height: 58px;
+  }
+  .home .shop button .thumb {
+    width: 100%;
+    max-height: 46px;
+  }
+  .home .shop button b {
+    font-size: clamp(10px, 0.8vw, 14px);
+  }
+  .home .shop button small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .home nav {
+    flex-wrap: wrap;
+  }
+}
+.wbLayout {
+  grid-template-columns: minmax(208px, 21%) minmax(0, 1fr) minmax(208px, 21%);
+  gap: 10px;
+  height: 68vh;
+}
+.wbLeft {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  overflow: auto;
+}
+.wbRight {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding: 9px;
+}
+.wbGear {
+  grid-column: 3;
+}
+.wbViewport {
+  touch-action: none;
+  background:
+    linear-gradient(0deg, #0d1214aa, transparent 36%),
+    radial-gradient(ellipse at 45% 28%, #54605b77, transparent 70%),
+    radial-gradient(#070d0e70 1px, transparent 1.5px) 0 0/13px 13px,
+    #182223;
+}
+.wbViewport canvas {
+  position: absolute;
+}
+.wbToolbar {
+  order: 1;
+  margin: 8px 0 0;
+}
+.wbFeedback {
+  order: 2;
+  font-size: 11px;
+  color: #b8c5bf;
+}
+.wbGuns {
+  max-width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.wbGuns button {
+  white-space: nowrap;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.wbGuns .thumb {
+  width: 64px;
+  height: 26px;
+}
+.wbStats meter {
+  min-width: 12px;
+  width: 50px;
+  accent-color: #e4b46e;
+}
+.wbStats span {
+  min-width: 0;
+}
+.wbBtns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wbItem {
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 5px;
+  gap: 3px;
+  background: #233031;
+}
+.wbItem img.thumb {
+  width: 76%;
+  height: 34px;
+}
+.wbItem div {
+  max-width: 100%;
+}
+.wbItem b {
+  white-space: normal;
+  line-height: 1.15;
+}
+.wbItem:disabled {
+  opacity: 0.68;
+  filter: saturate(0.55);
+}
+.wbItem.on {
+  background: #51432e;
+  border-color: #e7ad55;
+  color: #ffe1a3;
+}
+.panel:has(.fieldLayout) {
+  width: max-content;
+  max-width: 96vw;
+}
+.fieldLayout {
+  display: grid;
+  grid-template-columns: auto minmax(300px, 380px);
+  gap: 24px;
+}
+.fieldLayout p {
+  font: 12px/1.5 monospace;
+  max-width: 38ch;
+}
+.fieldKit {
+  max-height: 70vh;
+  overflow: auto;
+}
+.fieldKit h3 {
+  margin-top: 12px;
+}
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid #405052;
+  padding: 6px 0;
+  font: 12px monospace;
+}
+.fieldRow span {
+  flex: 1;
+}
+.fieldRow .thumb {
+  width: 47px;
+  height: 35px;
+}
+.fieldRow button {
+  font-size: 11px;
+  padding: 7px;
+  margin: 0;
+}
+.fieldRow [data-action="drop"],
+#fieldError {
+  color: #f49775;
+}
+@media (max-width: 980px) {
+  .wbLayout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+  }
+  .wbLeft {
+    grid-column: 1/-1;
+    height: 72vh;
+  }
+  .wbRight {
+    grid-row: 2;
+    max-height: 62vh;
+  }
+  .wbGear {
+    grid-column: 2;
+  }
+  .fieldLayout {
+    grid-template-columns: 1fr;
+  }
+  .fieldKit {
+    max-height: none;
+  }
+}
+@media (max-width: 560px) {
+  .wbBtns,
+  .wbStats {
+    grid-template-columns: 1fr;
+  }
+  .wbRight {
+    padding: 4px;
+  }
+  .home article:last-child {
+    min-width: 0;
+    width: 100%;
+  }
 }

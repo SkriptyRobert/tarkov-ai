@@ -1,3 +1,4 @@
+import { armRig, followWeapon, holdWeapon, legRig } from "./FieldRig";
 import {
   patrolPlan,
   follow,
@@ -87,8 +88,15 @@ function rollEnemyLoadout(
     },
     wepMods:
       v % 3 === 0
-        ? { optic: "rds_open_reflex", grip: "grip_stubby" }
-        : {},
+        ? {
+            optic: v % 2 ? "rds_open_reflex" : "optic_2x_prism",
+            grip: "grip_stubby",
+          }
+        : v % 5 === 0
+          ? { stock: "stock_folding", muzzle: "att_suppressor" }
+          : v % 7 === 0
+            ? { optic: "optic_6x_lpvo" }
+            : {},
   };
 }
 
@@ -96,7 +104,7 @@ function tintUniform(root: T.Object3D, hex: number) {
   root.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     const mat = o.material as T.MeshStandardMaterial;
-    if (!/^(Body|Bottom|material_6|Glove)$/.test(mat.name)) return;
+    if (!/^(Body|Bottom|material_6|Glove)(?:\.\d+)?$/.test(mat.name)) return;
     if (!o.userData.clonedUniform) {
       o.material = mat.clone();
       o.userData.clonedUniform = true;
@@ -132,13 +140,15 @@ function spawn(role: string) {
   g.add(body);
   g.visible = false;
   scene.add(g);
-  const arms = [new T.Group(), new T.Group()],
+  const arms = [] as ReturnType<typeof armRig>[],
     held = new T.Group();
   body.add(held);
   return {
     route: null as Route | null,
     body,
     arms,
+    knees: [] as T.Bone[],
+    parts: [] as string[],
     held,
     fall: 0,
     g,
@@ -239,15 +249,12 @@ export function resetAI() {
       a.body.add(avatar);
       a.legs.forEach((pivot, j) => {
         const limb = avatar.getObjectByName(j ? "legR" : "legL")!;
-        pivot.position.y = 0.94;
         a.body.add(pivot);
-        pivot.attach(limb);
-      });
-      a.arms.forEach((pivot, j) => {
-        const limb = avatar.getObjectByName(j ? "armR" : "armL")!;
-        pivot.position.set(j ? -0.2 : 0.2, 1.44, 0);
-        a.body.add(pivot);
-        pivot.attach(limb);
+        a.knees.push(legRig(limb, pivot));
+        avatar.getObjectByName(j ? "armR" : "armL")!.removeFromParent();
+        const arm = armRig();
+        a.body.add(arm.root);
+        a.arms.push(arm);
       });
     }
     const { gear, wepMods } = rollEnemyLoadout(i, plans[i].squad, raidSeed);
@@ -256,20 +263,32 @@ export function resetAI() {
     attachGearToSoldier(a.body, gear);
     tintUniform(
       a.body,
-      i === 0 ? 0xc2b8a3 : CAMO_TINTS[(i + plans[i].squad + raidSeed) % CAMO_TINTS.length],
+      i === 0
+        ? 0xc2b8a3
+        : CAMO_TINTS[(i + plans[i].squad + raidSeed) % CAMO_TINTS.length],
     );
-    a.body.scale.setScalar(i === 0 ? 1.06 : i < 3 ? 1.01 : 0.985 + (i % 3) * 0.012);
+    a.body.scale.setScalar(
+      i === 0 ? 1.06 : i < 3 ? 1.01 : 0.985 + (i % 3) * 0.012,
+    );
     a.held.clear();
     const gunAsset = arsenal[a.gunIdx].asset;
-    const prop = buildWeaponObject(
-      gunAsset,
-      a.gunIdx === 0 ? {} : wepMods,
-      a.gunIdx === 0,
-    );
-    a.held.add(prop);
-    a.held.position.set(0, 1.145, 0.42);
-    a.held.rotation.set(0, -1.24, 0);
-    a.arms.forEach((l) => l.rotation.set(0, 0, 0));
+    const parts: WeaponLoadout = a.gunIdx === 0 ? {} : wepMods;
+    if (gunAsset === "night") delete parts.muzzle;
+    const prop = buildWeaponObject(gunAsset, parts);
+    a.parts = Object.values(parts);
+    holdWeapon(a.held, prop, gunAsset, parts, a.arms);
+    const tip = prop.getObjectByName("mount_muzzle");
+    a.held.add(a.flash);
+    if (tip) {
+      a.flash.position.copy(tip.position).add(prop.position);
+    } else {
+      a.flash.position.set(0.59, 0.06, 0);
+    }
+    a.held.position.set(-0.112, 1.25, 0.365);
+    a.held.rotation.set(0, -1.34, -0.32, "YZX");
+    followWeapon(a.held, a.arms);
+    a.knees.forEach((k) => (k.rotation.x = 0));
+    a.crouchLerp = 0;
     a.fall = 0;
     a.body.rotation.set(0, 0, 0);
     a.body.position.set(0, 0, 0);
@@ -499,6 +518,7 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
       wep.name,
       ...(wep.ammo.length ? [wep.ammo.at(-1)!] : []),
       "Roubly",
+      ...a.parts,
       ...gearDrops,
       ...(a.role === elite[0]
         ? ["Office key", "GPU", "Bitcoin"]
@@ -535,11 +555,9 @@ export function collapse(dt: number) {
       a.body.rotation.x = -Math.PI * 0.5 * k;
       a.body.rotation.z = 0.19 * k;
       a.body.position.set(0, 0.35 * k, 0.88 * k);
-      a.arms.forEach((l, j) =>
-        l.rotation.set(1.34 * k, 0, (j ? 0.85 : -0.57) * k, "ZXY"),
-      );
       a.held.rotation.set(1.57 * k, -1.24 * (1 - k), -0.34 * k);
       a.held.position.set(-0.81 * k, 1.145 - 0.23 * k, 0.42 - 0.72 * k);
+      followWeapon(a.held, a.arms, k);
       a.legs[0].rotation.z = -0.29 * k;
       a.legs[1].rotation.z = 0.22 * k;
     }
@@ -611,7 +629,10 @@ function pickPeekSpot(a: Mob, threat: T.Vector3): T.Vector3 | null {
       cand.y = fy;
       if (blocked(cand, 0.36, 1.72)) continue;
       const eye = cand.clone().add(new V(0, 1.48, 0));
-      const targetEye = camera.position.y > p.y + 0.2 ? camera.position : p.clone().add(new V(0, 1.35, 0));
+      const targetEye =
+        camera.position.y > p.y + 0.2
+          ? camera.position
+          : p.clone().add(new V(0, 1.35, 0));
       if (hasLOS(eye, targetEye)) return cand;
     }
   }
@@ -636,7 +657,8 @@ function moveMob(
     if (Math.abs(fy - pos.y) > 0.48) return null;
     probe.y = fy;
     if (isPitHazard(probe, onStairPath)) return null;
-    if (blocked(probe, 0.34, a.crouch ? 1.2 : 1.68)) return null;
+    if (blocked(probe, 0.34, (1.84 - 0.46 * a.crouchLerp) * a.body.scale.y))
+      return null;
     if (probe.distanceTo(p) < 0.85 && probe.distanceTo(p) < pos.distanceTo(p))
       return null;
     return fy;
@@ -648,13 +670,21 @@ function moveMob(
     let placed = false;
 
     // 1. Direct desired move
-    const fy0 = tryStep(pos.x + desiredDir.x * step, pos.z + desiredDir.z * step);
+    const fy0 = tryStep(
+      pos.x + desiredDir.x * step,
+      pos.z + desiredDir.z * step,
+    );
     if (fy0 !== null) {
       pos.set(pos.x + desiredDir.x * step, fy0, pos.z + desiredDir.z * step);
       placed = true;
     } else {
       // 2. Steer left/right around local obstacles
-      for (const ang of [0.58 * a.side, -0.58 * a.side, 1.08 * a.side, -1.08 * a.side]) {
+      for (const ang of [
+        0.58 * a.side,
+        -0.58 * a.side,
+        1.08 * a.side,
+        -1.08 * a.side,
+      ]) {
         const c = Math.cos(ang),
           s = Math.sin(ang);
         const rx = desiredDir.x * c - desiredDir.z * s;
@@ -740,11 +770,13 @@ function moveMob(
 }
 
 const onStair = (y: number) =>
-  (y > 0.15 && y < 3.75) ||
-  (y < -0.15 && y > -4.9) ||
-  (y < -5.1 && y > -5.9);
+  (y > 0.15 && y < 3.75) || (y < -0.15 && y > -4.9) || (y < -5.1 && y > -5.9);
 
-function followNavPath(a: Mob, target: T.Vector3, dt: number): { dir: T.Vector3; onStairPath: boolean; arrived: boolean } {
+function followNavPath(
+  a: Mob,
+  target: T.Vector3,
+  dt: number,
+): { dir: T.Vector3; onStairPath: boolean; arrived: boolean } {
   const pos = a.g.position;
   a.repath -= dt;
   const targetMoved = target.distanceToSquared(a.lastPathGoal) > 5.5;
@@ -765,8 +797,7 @@ function followNavPath(a: Mob, target: T.Vector3, dt: number): { dir: T.Vector3;
   }
   const active = a.path[a.pathIdx] ?? target;
   const distToEnd = Math.hypot(target.x - pos.x, target.z - pos.z);
-  const arrived =
-    distToEnd < 0.5 && Math.abs(target.y - pos.y) < 0.9;
+  const arrived = distToEnd < 0.5 && Math.abs(target.y - pos.y) < 0.9;
 
   const onStairPath =
     onStair(pos.y) ||
@@ -819,7 +850,11 @@ export function ai(dt: number, t: number) {
     a.g.visible = pos.distanceToSquared(p) < 92 * 92;
 
     const prof = profile(a.role);
-    const eye = new V(pos.x, pos.y + (a.crouch ? 1.12 : 1.5), pos.z);
+    const eye = new V(
+      pos.x,
+      pos.y + (1.65 - 0.46 * a.crouchLerp) * a.body.scale.y,
+      pos.z,
+    );
     const d = targetPoint.clone().sub(eye);
     const r = d.length() || 0.001;
     d.divideScalar(r);
@@ -829,7 +864,11 @@ export function ai(dt: number, t: number) {
     a.tacticTimer -= dt;
     if (a.reload > 0) a.reload = Math.max(0, a.reload - dt);
     a.flash.visible =
-      a.state === "COMBAT" && a.delay > 0.106 && a.delay < 0.162;
+      !a.parts.includes("att_suppressor") &&
+      a.gunIdx !== 4 &&
+      a.state === "COMBAT" &&
+      a.delay > 0.106 &&
+      a.delay < 0.162;
 
     // 1. Acoustic footstep check
     if (stepNoise > 0 && r < stepNoise) {
@@ -886,8 +925,7 @@ export function ai(dt: number, t: number) {
           ? 0.65
           : 1.0;
       const nightFactor = save.night && !lit ? 0.72 : 1.0;
-      const stateFactor =
-        a.state === "COMBAT" ? 9 : a.alert > 0 ? 3.5 : 1.9;
+      const stateFactor = a.state === "COMBAT" ? 9 : a.alert > 0 ? 3.5 : 1.9;
       a.detect = Math.min(
         1,
         a.detect +
@@ -918,7 +956,11 @@ export function ai(dt: number, t: number) {
     let faceDir: T.Vector3 | null = null;
     let onStairPath = onStair(pos.y);
 
-    if (a.tactic === "EVADE" && a.tacticTimer > 0 && pos.distanceTo(a.goal) > 0.6) {
+    if (
+      a.tactic === "EVADE" &&
+      a.tacticTimer > 0 &&
+      pos.distanceTo(a.goal) > 0.6
+    ) {
       const nav = followNavPath(a, a.goal, dt);
       moveDir.copy(nav.dir);
       moveSpeed = prof.sprintSpeed;
@@ -946,9 +988,7 @@ export function ai(dt: number, t: number) {
           a.tacticTimer < 0.3);
 
       if (readyToShoot && a.delay <= 0) {
-        const muzzle = eye
-          .clone()
-          .add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
+        const muzzle = eye.clone().add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
         const aimDir = targetPoint.clone().sub(muzzle).normalize();
         const hitDist = trace(muzzle, aimDir, r + 2);
         const tracerEnd = muzzle
@@ -1080,7 +1120,9 @@ export function ai(dt: number, t: number) {
           if (wallDist > 1.5) {
             spawnTracer(
               muzzle,
-              muzzle.clone().addScaledVector(cornerAim, Math.min(cDist, wallDist)),
+              muzzle
+                .clone()
+                .addScaledVector(cornerAim, Math.min(cDist, wallDist)),
             );
             shot(1, false, indoor(pos), pos);
             a.ammo--;
@@ -1090,9 +1132,7 @@ export function ai(dt: number, t: number) {
         a.state = "INVESTIGATE";
         if (a.tactic !== "COVER" && a.tactic !== "FLANK") {
           a.tactic = "ADVANCE";
-          const lead = a.lastSeen
-            .clone()
-            .addScaledVector(a.lastVel, 0.85);
+          const lead = a.lastSeen.clone().addScaledVector(a.lastVel, 0.85);
           a.goal.copy(clearSegment(a.lastSeen, lead) ? lead : a.lastSeen);
           a.repath = 0;
         }
@@ -1208,7 +1248,8 @@ export function ai(dt: number, t: number) {
           Math.sin(targetYaw - a.g.rotation.y),
           Math.cos(targetYaw - a.g.rotation.y),
         );
-        a.g.rotation.y += diff * Math.min(1, dt * (a.state === "COMBAT" ? 12 : 7.5));
+        a.g.rotation.y +=
+          diff * Math.min(1, dt * (a.state === "COMBAT" ? 12 : 7.5));
       }
     } else if (a.state === "PATROL" && a.route!.wait > 0) {
       // Turn head/body gently at patrol stops
@@ -1217,29 +1258,49 @@ export function ai(dt: number, t: number) {
 
     // 6. Visual crouch, weapon posture, and speed-matched leg animation
     a.crouchLerp += ((a.crouch ? 1 : 0) - a.crouchLerp) * Math.min(1, dt * 10);
-    a.body.position.y = -0.32 * a.crouchLerp;
-
-    const alertPose = a.state === "COMBAT" || a.state === "INVESTIGATE" ? 1 : 0;
-    const kick =
-      a.state === "COMBAT" && a.delay > 0.05 && a.delay < 0.16 ? 0.04 : 0;
-    a.held.position.y +=
-      (1.145 + alertPose * 0.065 - kick * 0.2 - a.held.position.y) *
-      Math.min(1, dt * 10);
-    a.held.position.z +=
-      (0.42 - kick + alertPose * 0.03 - a.held.position.z) *
-      Math.min(1, dt * 10);
-
-    if (actualSpeed > 0.15) {
-      a.stride += actualSpeed * dt * 3.1;
-      const amp = Math.min(0.44, actualSpeed * 0.135);
-      a.legs[0].rotation.x = Math.sin(a.stride) * amp - 0.25 * a.crouchLerp;
-      a.legs[1].rotation.x =
-        Math.sin(a.stride + Math.PI) * amp + 0.15 * a.crouchLerp;
-    } else {
-      a.legs[0].rotation.x +=
-        (-0.55 * a.crouchLerp - a.legs[0].rotation.x) * Math.min(1, dt * 10);
-      a.legs[1].rotation.x +=
-        (0.35 * a.crouchLerp - a.legs[1].rotation.x) * Math.min(1, dt * 10);
+    const speed = Math.min(1, actualSpeed / 3.6);
+    a.stride += actualSpeed * dt * 4.45;
+    const travel = a.g.rotation.y;
+    const forward = moveDir.x * Math.sin(travel) + moveDir.z * Math.cos(travel);
+    const lateral = moveDir.x * Math.cos(travel) - moveDir.z * Math.sin(travel);
+    const wave = Math.sin(a.stride) * speed;
+    const bounce = 0.022 * speed * Math.cos(2 * a.stride);
+    const bend = 0.11 + 0.91 * a.crouchLerp;
+    a.body.position.y = -0.46 * a.crouchLerp + bounce;
+    a.body.position.x = wave * 0.021;
+    const approach = Math.min(1, dt * 14);
+    for (let i = 0; i < 2; i++) {
+      const phase = i ? 1 : -1;
+      const lift = Math.max(0, phase * Math.cos(a.stride)) * speed;
+      const flex = bend + 0.37 * lift;
+      const swing = wave * phase * (0.42 - 0.18 * a.crouchLerp) * forward;
+      a.legs[i].rotation.z +=
+        (wave * phase * lateral * 0.26 - a.legs[i].rotation.z) * approach;
+      a.legs[i].rotation.x += (swing - flex - a.legs[i].rotation.x) * approach;
+      a.knees[i].rotation.x += (2 * flex - a.knees[i].rotation.x) * approach;
     }
+    const ready = a.state === "COMBAT" || a.state === "INVESTIGATE";
+    const kick = ready && a.delay > 0.05 && a.delay < 0.16 ? 0.032 : 0;
+    const weapon = a.held;
+    const reload = a.reload > 0;
+    weapon.position.y +=
+      ((reload ? 1.22 : ready ? 1.405 : 1.265) +
+        bounce * 0.5 +
+        Math.sin(t * 2 + a.scanPhase) * 0.005 -
+        weapon.position.y) *
+      approach;
+    weapon.position.z +=
+      ((a.gunIdx === 0 ? 0.51 : 0.35) - kick - weapon.position.z) * approach;
+    weapon.rotation.z +=
+      ((reload ? 0.28 : ready ? 0.01 : -0.31) +
+        wave * 0.04 +
+        kick -
+        weapon.rotation.z) *
+      approach;
+    weapon.rotation.y +=
+      ((ready ? -1.53 : -1.31) - weapon.rotation.y) * approach;
+    weapon.rotation.x +=
+      ((reload ? -0.58 : wave * 0.045) - weapon.rotation.x) * approach;
+    followWeapon(weapon, a.arms);
   }
 }

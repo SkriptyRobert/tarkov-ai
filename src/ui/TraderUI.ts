@@ -13,6 +13,8 @@ import {
   bagCols,
   bagRows,
   getLoadout,
+  available,
+  compatibleMod,
   setWeaponMod,
   setEquippedGear,
   effectiveGear,
@@ -83,15 +85,23 @@ export function trader() {
     [
       ["IFAK", "Tourniquet", "Painkillers"],
       [...ammoTypes, "Frag"],
-      ["M4A1", "AKM", "AK-74M", "M870", "MP5", "SVD", "VSS", "Struna", "Vulkán", "Rys", "PM"],
+      [
+        "M4A1",
+        "AKM",
+        "AK-74M",
+        "M870",
+        "MP5",
+        "SVD",
+        "VSS",
+        "Struna",
+        "Vulkán",
+        "Rys",
+        "PM",
+      ],
       [...GEAR_LIST.map((g) => g.id), "NVG"],
-      MOD_LIST.filter(
-        (m) =>
-          !(
-            (gun === "VSS" && m.slot === "muzzle") ||
-            (gun === "PM" && m.slot === "stock")
-          ),
-      ).map((m) => gun + " " + m.id),
+      MOD_LIST.filter((m) => compatibleMod(gun, m.slot)).map(
+        (m) => gun + " " + m.id,
+      ),
     ][tab] ?? [];
 
   const getPrice = (n: string) => {
@@ -138,14 +148,9 @@ export function trader() {
       const gdef = GEAR_DEFS[n];
       const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
       const mdef = modId ? WEAPON_MODS[modId] : undefined;
-      const isModOwned = !!(mdef && save.mods.includes(n));
+      const isModOwned = !!(mdef && available(mdef.id));
       const isModEquipped = !!(mdef && lo[mdef.slot] === mdef.id);
-      const isGearOwned = !!(
-        gdef &&
-        ((save.ownedGear ?? []).includes(gdef.id) ||
-          save.bag.some((a) => a.name === gdef.lootName) ||
-          save.stash.some((a) => a.name === gdef.lootName))
-      );
+      const isGearOwned = !!(gdef && available(gdef.lootName));
       const isGearEquipped = !!(gdef && gear[gdef.slot] === gdef.id);
       const isGunOwned =
         guns.includes(n) &&
@@ -164,26 +169,27 @@ export function trader() {
             : gdef.descCs
           : info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
 
-      const rightBadge = isModEquipped || isGearEquipped || isGunPrimary
-        ? tr("equipped")
-        : isModOwned || isGearOwned
-          ? isEn
-            ? "EQUIP"
-            : "NASADIT"
-          : isGunOwned
+      const rightBadge =
+        isModEquipped || isGearEquipped || isGunPrimary
+          ? tr("equipped")
+          : isModOwned || isGearOwned
             ? isEn
-              ? "OWNED · ₽ " + price.toLocaleString("cs")
-              : "VE SKLADU · ₽ " + price.toLocaleString("cs")
-            : price === 0
+              ? "EQUIP"
+              : "NASADIT"
+            : isGunOwned
               ? isEn
-                ? "OWNED"
-                : "VE VÝBAVĚ"
-              : "₽ " + price.toLocaleString("cs");
+                ? "OWNED · ₽ " + price.toLocaleString("cs")
+                : "VE SKLADU · ₽ " + price.toLocaleString("cs")
+              : price === 0
+                ? isEn
+                  ? "OWNED"
+                  : "VE VÝBAVĚ"
+                : "₽ " + price.toLocaleString("cs");
 
       const disabled =
         isModEquipped ||
         isGearEquipped ||
-        (n === "PM") ||
+        n === "PM" ||
         (!isModOwned && !isGearOwned && save.cash < price);
 
       return `<button data-buy="${n}" class="${isModEquipped || isGearEquipped || isGunPrimary ? "on" : ""}" ${disabled ? "disabled" : ""}>${icon(n)}<div>${itemLabel(n)}<small>${sub}</small></div><b>${rightBadge}</b></button>`;
@@ -218,45 +224,16 @@ export function bindShop(refresh: () => void) {
         const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
         const mdef = modId ? WEAPON_MODS[modId] : undefined;
 
-        if (mdef) {
-          if (!save.mods.includes(n)) {
-            if (save.cash < mdef.price) return;
-            save.cash -= mdef.price;
-            save.mods.push(n);
-            feedback = "✓ " + itemLabel(n) + " · −" + mdef.price + " ₽";
-          } else {
-            feedback = "✓ " + itemLabel(n);
-          }
-          setWeaponMod(primary(), mdef.slot, mdef.id);
-          persist();
-          refresh();
-          return;
-        }
-
-        if (gdef) {
-          const owned =
-            (save.ownedGear ?? []).includes(gdef.id) ||
-            save.bag.some((a) => a.name === gdef.lootName) ||
-            save.stash.some((a) => a.name === gdef.lootName);
-          if (!owned) {
-            if (save.cash < gdef.price) return;
-            save.cash -= gdef.price;
-            (save.ownedGear ??= []).push(gdef.id);
-            feedback = "✓ " + itemLabel(n) + " · −" + gdef.price + " ₽";
-          } else {
-            feedback = "✓ " + itemLabel(n);
-          }
-          if (gdef.slot === "pack" && gdef.cols && gdef.rows) {
-            const keep: typeof save.bag = [];
-            for (const item of save.bag) {
-              if (!put(keep, gdef.cols, item.name, gdef.rows)) {
-                put(save.stash, 10, item.name, 10);
-              }
-            }
-            save.bag = keep;
-          }
-          setEquippedGear(gdef.slot, gdef.id);
-          persist();
+        if (mdef || gdef) {
+          const before = save.cash;
+          const ok = mdef
+            ? setWeaponMod(primary(), mdef.slot, mdef.id, "buy")
+            : setEquippedGear(gdef.slot, gdef.id, "buy");
+          feedback = ok
+            ? "✓ " +
+              itemLabel(n) +
+              (before > save.cash ? " · −" + (before - save.cash) + " ₽" : "")
+            : tr("noSpace");
           refresh();
           return;
         }

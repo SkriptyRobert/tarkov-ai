@@ -135,7 +135,7 @@ export const WEAPON_MODS: Record<string, WeaponModDef> = {
     price: 1650,
     ergo: 9,
     recoilPct: -16,
-    hipSpreadMult: 0.80,
+    hipSpreadMult: 0.8,
   },
   grip_stubby: {
     id: "grip_stubby",
@@ -390,11 +390,11 @@ export function weaponStats(loadout: WeaponLoadout = {}) {
 export function soldierStats(gear: SoldierGear = {}) {
   const helmet = gear.helmet ? GEAR_DEFS[gear.helmet] : undefined;
   const vest = gear.vest ? GEAR_DEFS[gear.vest] : undefined;
-  const pack = gear.pack ? GEAR_DEFS[gear.pack] : GEAR_DEFS.pack_assault;
+  const pack = gear.pack ? GEAR_DEFS[gear.pack] : undefined;
   const armor = (helmet?.armor ?? 0) + (vest?.armor ?? 0);
   const ergo = (helmet?.ergo ?? 0) + (vest?.ergo ?? 0) + (pack?.ergo ?? 0);
-  const cols = pack?.cols ?? 6;
-  const rows = pack?.rows ?? 6;
+  const cols = pack?.cols ?? 4;
+  const rows = pack?.rows ?? 3;
   return { armor, ergo, cols, rows, helmet, vest, pack };
 }
 
@@ -408,7 +408,8 @@ export function buildWeaponObject(
 ): T.Group {
   const gun = prefab(asset);
   const defStock = gun.getObjectByName("default_stock");
-  const hasCustomStock = !ignoreStock && !!loadout.stock && !!gun.getObjectByName("mount_stock");
+  const hasCustomStock =
+    !ignoreStock && !!loadout.stock && !!gun.getObjectByName("mount_stock");
   if (defStock) defStock.visible = !hasCustomStock;
 
   const slotToSocket: Record<WeaponModSlot, string> = {
@@ -445,6 +446,18 @@ export function attachGearToSoldier(root: T.Object3D, gear: SoldierGear = {}) {
     sock.clear();
     const gearId = gear[slot];
     if (!gearId) continue;
-    sock.add(prefab(gearId));
+    const item = prefab(gearId);
+    // Fit against the shell at the chest (0.41 × 0.415 m) and the shoulder seam.
+    if (slot === "vest") {
+      item.scale.set(gearId === "vest_heavy" ? 0.75 : 0.86, 0.89, 0.87);
+      item.position.set(0, -0.013, -0.012);
+    } else if (slot === "pack") {
+      item.scale.set(0.93, 0.92, 0.78);
+      item.position.z = gearId === "pack_sling" ? -0.012 : -0.076;
+    } else {
+      item.scale.setScalar(0.91);
+      item.position.y = 0.008;
+    }
+    sock.add(item);
   }
 }

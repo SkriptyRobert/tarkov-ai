@@ -3,12 +3,12 @@ import * as T from "three";
 import { scene } from "../engine/Renderer";
 import { model } from "../world/AssetManager";
 import { p, player } from "./PlayerController";
-import { med } from "./MedicalSystem";
 import { gun, equip } from "./WeaponSystem";
 import { guns, ammoTypes, label } from "./GridInventory";
 import { add, targets, Target } from "../world/Interactables";
 import { blocked, floor } from "../world/CollisionSystem";
-import { has } from "./GameState";
+import { WEAPON_MODS } from "./ModularData";
+import { has, getLoadout, save } from "./GameState";
 const bags = new Map<Target, T.Group>();
 export function collect(a: Target) {
   let g = bags.get(a);
@@ -20,12 +20,12 @@ export function clearDrops() {
   for (let a of bags.keys()) collect(a);
 }
 export function discard(name: string) {
+  const loose =
+    name !== "PM" && guns.includes(name) && !has(name)
+      ? Object.values(getLoadout(name))
+      : [];
+  if (loose.length) delete save.loadouts?.[name];
   if (guns[gun.id] === name && !has(name)) equip();
-  if (name.startsWith("Armor"))
-    med.armor = Math.min(
-      med.armor,
-      has("Armor III") ? 100 : has("Armor II") ? 70 : has("Armor I") ? 40 : 0,
-    );
   let v = p
     .clone()
     .add(
@@ -36,9 +36,11 @@ export function discard(name: string) {
     );
   if (blocked(v, 0.36, 0.33) || Math.abs(v.y - floor(v)) > 0.65) v.copy(p);
   v.y = floor(v) + 0.15;
-  add("Odloženo • " + label(name), v.x, v.y, v.z, name);
+  add("Odloženo • " + label(name), v.x, v.y, v.z, name, ...loose);
   const g = model(
-    ammoTypes.includes(name) ? "ammo_box" : (thumbnails[name] ?? "duffel_bag"),
+    ammoTypes.includes(name)
+      ? "ammo_box"
+      : (WEAPON_MODS[name]?.id ?? thumbnails[name] ?? "duffel_bag"),
   );
   for (const node of ["gloves", "hands"])
     g.getObjectByName(node)?.removeFromParent();

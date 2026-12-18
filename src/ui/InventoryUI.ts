@@ -10,7 +10,13 @@ import {
   catalog,
   put,
 } from "../gameplay/GridInventory";
-import { save, persist, bagCols, bagRows } from "../gameplay/GameState";
+import {
+  save,
+  persist,
+  bagCols,
+  bagRows,
+  getLoadout,
+} from "../gameplay/GameState";
 import { WEAPON_MODS, GEAR_DEFS } from "../gameplay/ModularData";
 import { bagCapKg, bagHeavyKg, sellFactor } from "../gameplay/HideoutUpgrades";
 import { tr, currentLang } from "./I18n";
@@ -23,9 +29,7 @@ export function icon(n: string) {
     return `<img draggable="false" alt="" class="thumb" src="./assets/icons/${n}.png">`;
   }
   const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
-  const thumb = modId
-    ? modId
-    : thumbnails[ammoTypes.includes(n) ? "AP" : n];
+  const thumb = modId ? modId : thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
     return (
       '<img draggable="false" alt="" class="thumb" src="./assets/icons/' +
@@ -45,7 +49,9 @@ export function itemLabel(n: string) {
   if (modId) {
     const gun = n.slice(0, n.length - modId.length - 1);
     const modName =
-      currentLang === "en" ? WEAPON_MODS[modId].nameEn : WEAPON_MODS[modId].nameCs;
+      currentLang === "en"
+        ? WEAPON_MODS[modId].nameEn
+        : WEAPON_MODS[modId].nameCs;
     return `${gun} · ${modName}`;
   }
   return label(n);
@@ -63,10 +69,11 @@ export function grid(bag: boolean, container?: Item[]) {
   return `<h3>${container ? tr("lootTitle") : bag ? tr("bagTitle") : tr("stashTitle")} <small>${bag ? `${cols}×${rows} · ${wKg.toFixed(1)}/${capKg} KG` : container ? "6 × 6" : "10 × 10"}</small></h3>${bag ? '<div class="load"><div style="width:' + Math.min(100, (wKg / capKg) * 100) + "%;background:" + (wKg > heavyKg ? "#ec7950" : "#a9be93") + '"></div></div>' : ""}<div class="grid" data-grid="${container ? 2 : +bag}" style="--n:${cols};grid-template-rows:repeat(${rows},var(--cell))">${g
     .map((a, i) => {
       let [w, h] = size(a);
-      return `<div data-item="${i}" title="${label(a.name)} • ₽${Math.floor((catalog[a.name] ?? 500) * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : (catalog[a.name] ?? 0) >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${label(a.name)}</span></div>`;
+      return `<div data-item="${i}" title="${itemLabel(a.name)} • ₽${Math.floor((catalog[a.name] ?? 500) * sellRate)}" class="item ${a.r ? "vertical" : ""} ${guns.includes(a.name) ? "weapon" : (catalog[a.name] ?? 0) >= 5000 ? "rare" : ""}" style="grid-area:${a.y + 1}/${a.x + 1}/span ${h}/span ${w}">${icon(a.name)}<span>${itemLabel(a.name)}</span></div>`;
     })
     .join("")}</div>`;
 }
+import { equip } from "../gameplay/WeaponSystem";
 import { discard } from "../gameplay/Discard";
 export function closeActions() {
   document.querySelector(".actions")?.remove();
@@ -85,19 +92,20 @@ function actions(
   const b = el.getBoundingClientRect(),
     panel = document.createElement("div");
   panel.className = "actions";
-  panel.style.left = Math.max(8, Math.min(b.right + 6, innerWidth - 246)) + "px";
+  panel.style.left =
+    Math.max(8, Math.min(b.right + 6, innerWidth - 246)) + "px";
   panel.style.top = Math.max(8, Math.min(b.top, innerHeight - 255)) + "px";
   const [w, h] = size(a);
   const canRotate = w !== h;
   const fromContainer = !!(container && g === container);
   panel.innerHTML =
     "<h3>" +
-    label(a.name) +
+    itemLabel(a.name) +
     "<small>" +
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
     (fromContainer ? `<button id="takeItem">${tr("takeItem")}</button>` : "") +
-    (!raid && g === save.bag && guns.slice(1).includes(a.name)
+    (g === save.bag && guns.slice(1).includes(a.name)
       ? `<button id="equipMain">${tr("setPrimary")}</button>`
       : "") +
     (canRotate ? `<button id="rotateItem">${tr("rotateItem")}</button>` : "") +
@@ -147,7 +155,8 @@ function actions(
     }
     if (k === "equipMain") {
       save.selected = a.name;
-      persist();
+      if (raid) equip();
+      if (!raid) persist();
       closeActions();
       refresh();
       return;
@@ -168,7 +177,17 @@ function actions(
     } else if (k !== "removeItem") return;
     g.splice(g.indexOf(a), 1);
     if (raid) discard(a.name);
-    else {
+    else if (
+      k === "removeItem" &&
+      guns.includes(a.name) &&
+      ![...save.bag, ...save.stash].some((i) => i.name === a.name)
+    ) {
+      for (const id of Object.values(getLoadout(a.name)))
+        if (!put(save.stash, 10, id)) save.mods.push(id);
+      delete save.loadouts?.[a.name];
+      save.cash += Math.floor(catalog[a.name] * sellFactor());
+      persist();
+    } else {
       if (k === "removeItem")
         save.cash += Math.floor(catalog[a.name] * sellFactor());
       persist();
