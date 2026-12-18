@@ -8,10 +8,14 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 ## [Unreleased]
 
 ### Opraveno
+- Ramenní díly bundy zůstávají na trupu při výměně paží v dílně a v raidu.
+- Opravená poloha zásobníků Struny a MP5, usazení lišt a osa míření. SVD bez optiky používá mechanická mířidla. Optika 2× má opravenou výšku záměrného bodu.
 - Batohy Sling, Assault a Raid mají nové zádové panely a velikosti podle postavy. Uchycení zohledňuje vestu. Odstraněny volné smyčky mezi batohem a zády.
 - PM používá nízký kompaktní kolimátor. Nekompatibilní optika ze staré sestavy se vrátí do skladu nebo rezervy. Stejná omezení platí v obchodě, dílně a raidu.
 
 ### Vylepšeno
+- Deset dlouhých zbraní má samostatná průhledová mířidla, která se skryjí po nasazení optiky. PM používá vlastní osu hledí a mušky. Duté optiky 2×, 4× a 1–6× mají průhledné čočky.
+- Nové textury černěného kovu, polymeru a ořechového dřeva a mapa drsnosti kovu.
 - Nový model PM, tři průhledové kolimátory, skla zvětšovacích optik, typová označení a upravený úchop z první osoby.
 - V obou náhledech postavy v dílně se používá stejná kostra, úchop a sestava jako v raidu. Přidán přenos váhy a dýchání s podporou nastavení omezeného pohybu.
 

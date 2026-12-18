@@ -1,9 +1,4 @@
-import {
-  addEyepiece,
-  printMark,
-  projectSurface,
-  surfaceMaps,
-} from "./EquipmentFinish";
+import { printMark, projectSurface, surfaceMaps } from "./EquipmentFinish";
 import { gunModels } from "../gameplay/Arsenal";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -103,7 +98,8 @@ const library = new Map<string, T.Group>(),
   batches = new Map<string, T.Matrix4[]>();
 export async function loadAssets() {
   const loader = new GLTFLoader();
-  const { finish, ripstop, camo, grain } = await surfaceMaps();
+  const { finish, ripstop, camo, grain, walnut, moulded, satin } =
+    await surfaceMaps();
   await Promise.all(
     Object.entries(manifest).flatMap(([folder, entries]) =>
       Object.entries(entries).map(async ([name, length]) => {
@@ -163,32 +159,54 @@ export async function loadAssets() {
               !mat.map &&
               !/glass|lens|reticle|fiber/i.test(mat.name)
             ) {
-              const rail = /rail|steel/i.test(mat.name);
-              const polymer = /polymer|rubber|material_2/i.test(mat.name);
-              const furniture =
+              const stock =
+                o.parent?.name === "default_stock" ||
+                o.name === "default_stock";
+              const wood =
                 /wood|walnut/i.test(mat.name) ||
-                (name === "akm" && /Material.02[34]/.test(mat.name));
-              mat.color.setHex(
-                mat.name === "oxide"
-                  ? 0x343b41
-                  : mat.name === "slide_steel"
-                    ? 0x535f68
-                    : furniture
-                      ? 0x865538
-                      : rail
-                        ? 0x63696b
-                        : polymer
-                          ? 0x30332e
-                          : /material_4|gunmetal/i.test(mat.name)
-                            ? 0x41494f
-                            : 0x50565a,
-              );
-              mat.roughness = polymer || furniture ? 0.79 : 0.53;
-              mat.metalness = polymer || furniture ? 0.03 : 0.44;
-              projectSurface(o, polymer ? 7 : 4);
-              mat.map = polymer ? grain : finish;
-              mat.envMapIntensity = polymer ? 0.26 : 0.48;
-              printMark(o, mat, name);
+                (name === "akm" && mat.name === "Material.028") ||
+                (name === "long" && /material_[45]/.test(mat.name));
+              const polymer =
+                !wood &&
+                (/polymer|rubber/i.test(mat.name) ||
+                  (stock && !/steel|gunmetal/.test(mat.name)) ||
+                  (name === "mp5" && mat.name.startsWith("material_7")) ||
+                  (name === "struna" && mat.name.startsWith("material_4")) ||
+                  (name === "m4a1" && mat.name.startsWith("material_4")));
+              const steel = /steel|rail|h-190/.test(mat.name);
+              const tint = wood
+                ? 0x915b37
+                : polymer
+                  ? name === "vulkan"
+                    ? 0x45473c
+                    : 0x34383a
+                  : mat.name === "oxide"
+                    ? 0x343c42
+                    : steel
+                      ? 0x626c74
+                      : /material_4|gunmetal/.test(mat.name)
+                        ? 0x454e56
+                        : 0x505961;
+              mat.color.setHex(tint);
+              mat.roughness = wood
+                ? 0.75
+                : polymer
+                  ? 0.81
+                  : steel
+                    ? 0.54
+                    : 0.68;
+              mat.metalness = wood || polymer ? 0.025 : steel ? 0.58 : 0.42;
+              projectSurface(o, wood ? 2.45 : polymer ? 6 : 3.5);
+              mat.map = wood ? walnut : polymer ? moulded : finish;
+              if (!wood && !polymer) mat.roughnessMap = satin;
+              mat.envMapIntensity = wood || polymer ? 0.25 : 0.54;
+              const printFace = name === "m4a1" ? "top_rail" : "receiver";
+              if (
+                folder === "attachments" ||
+                o.parent?.name === printFace ||
+                o.name === printFace
+              )
+                printMark(o, mat, name);
             }
             if (
               folder === "attachments" &&
@@ -198,7 +216,8 @@ export async function loadAssets() {
               o.material.color.setHex(0x489eaa);
               o.material.metalness = 0.12;
               o.material.envMapIntensity = 0.8;
-              o.material.opacity = 0.24;
+              o.material.opacity = 0.12;
+              o.material.side = T.FrontSide;
               o.material.forceSinglePass = true;
               o.material.depthWrite = false;
               o.material.roughness = 0.06;
@@ -209,7 +228,7 @@ export async function loadAssets() {
                 tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
           }
         });
-        if (folder === "attachments") addEyepiece(root, name);
+
         const model = new T.Group();
         model.name = name;
         model.add(root);
