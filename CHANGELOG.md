@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.6.0] - 2026-12-18
+
 ### Technické
 - Veřejné repozitářové dokumenty v angličtině (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FOUNDRY.md`), `LICENSE` (MIT) a metadata v `package.json`.
 
