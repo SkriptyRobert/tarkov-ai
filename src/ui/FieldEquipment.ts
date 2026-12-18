@@ -15,30 +15,12 @@ import {
 import { discard } from "../gameplay/Discard";
 import { equip, gun } from "../gameplay/WeaponSystem";
 import { guns } from "../gameplay/GridInventory";
-import { med } from "../gameplay/MedicalSystem";
+import { med, syncPlayerArmor } from "../gameplay/MedicalSystem";
 import { icon, itemLabel, closeActions } from "./InventoryUI";
 import { currentLang, tr } from "./I18n";
 
-// Keep accumulated wear when the player takes off and puts back on the same kit.
-const wear = new Map<string, number>();
 export function resetWear() {
-  wear.clear();
-}
-function protection() {
-  let total = 0;
-  for (const id of [save.gear?.vest, save.gear?.helmet])
-    if (id) total += Math.max(0, GEAR_DEFS[id].armor - (wear.get(id) ?? 0));
-  return total;
-}
-function recordWear() {
-  let damage = Math.max(0, protection() - med.armor);
-  for (const id of [save.gear?.vest, save.gear?.helmet]) {
-    if (!id) continue;
-    const lost = wear.get(id) ?? 0;
-    const hit = Math.min(damage, GEAR_DEFS[id].armor - lost);
-    wear.set(id, lost + hit);
-    damage -= hit;
-  }
+  syncPlayerArmor();
 }
 export function equipmentHtml() {
   const en = currentLang === "en",
@@ -87,7 +69,6 @@ export function bindEquipment(refresh: () => void) {
           action = button.dataset.action;
         const source = action === "drop" ? "drop" : "raid",
           next = action === "mount" ? id : "";
-        recordWear();
         const ok = gear
           ? setEquippedGear(gear.slot, next, source)
           : setWeaponMod(guns[gun.id], WEAPON_MODS[id].slot, next, source);
@@ -95,8 +76,11 @@ export function bindEquipment(refresh: () => void) {
           document.getElementById("fieldError")!.textContent = tr("noSpace");
           return;
         }
-        if (action === "drop") discard(gear?.lootName ?? id);
-        med.armor = protection();
+        if (action === "drop") {
+          if (gear && save.gearDur) delete save.gearDur[gear.id];
+          discard(gear?.lootName ?? id);
+        }
+        syncPlayerArmor();
         equip(gun.id !== 0);
         refresh();
       };

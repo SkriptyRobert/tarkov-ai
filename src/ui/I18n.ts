@@ -226,6 +226,18 @@ const dict = {
     cs: "  •  ZAKÁZKA SPLNĚNA +{reward} ₽",
     en: "  •  CONTRACT COMPLETED +{reward} ₽",
   },
+  evacKillsBonus: {
+    cs: "  •  ELIMINACE ({kills}) +{bonus} ₽",
+    en: "  •  KILLS ({kills}) +{bonus} ₽",
+  },
+  repairArmorBtn: {
+    cs: "Opravit zbroj ({cost} ₽)",
+    en: "Repair armor ({cost} ₽)",
+  },
+  repairDone: {
+    cs: "ZBROJ OPRAVENA  •  −{cost} ₽",
+    en: "ARMOR REPAIRED  •  −{cost} ₽",
+  },
   kia: {
     cs: "SMRT  /  VÝBAVA ZTRACENA",
     en: "KIA  /  GEAR LOST",

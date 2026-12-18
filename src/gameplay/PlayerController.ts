@@ -35,7 +35,7 @@ const moveDir = new V();
 export function move(dt: number, ads: number) {
   let a = player,
     c = a.crouch || key("ControlLeft"),
-    limp = med.pain && med.relief <= 0,
+    limp = (med.pain && med.relief <= 0) || med.limbSlow > 0,
     heavy = weight(save.bag) > bagHeavyKg();
   const kx = key("KeyD") - key("KeyA") + touchMove.x;
   const kz = key("KeyS") - key("KeyW") + touchMove.y;

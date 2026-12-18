@@ -114,4 +114,4 @@ export const reloadSpeedMult = () => [1, 1.15, 1.25][stationLevel("workbench")];
 export const bagCapKg = () => 30 + stationLevel("supply") * 4;
 export const bagHeavyKg = () => 21 + stationLevel("supply") * 4;
 export const sellFactor = () => 0.6 * (1 + stationLevel("supply") * 0.1);
-export const NIGHT_BONUS = 3000;
+export const NIGHT_BONUS = 4000;

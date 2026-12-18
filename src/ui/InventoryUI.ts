@@ -1,4 +1,5 @@
-import { thumbnails } from "../gameplay/Arsenal";
+import { arsenal, thumbnails } from "../gameplay/Arsenal";
+import { AMMO_SPECS, getAmmoSpec } from "../gameplay/CombatMath";
 import {
   Item,
   label,
@@ -16,6 +17,9 @@ import {
   bagCols,
   bagRows,
   getLoadout,
+  primary,
+  setAmmoPref,
+  getAmmoPref,
 } from "../gameplay/GameState";
 import { WEAPON_MODS, GEAR_DEFS } from "../gameplay/ModularData";
 import { bagCapKg, bagHeavyKg, sellFactor } from "../gameplay/HideoutUpgrades";
@@ -29,7 +33,11 @@ export function icon(n: string) {
     return `<img draggable="false" alt="" class="thumb" src="./assets/icons/${n}.png">`;
   }
   const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
-  const thumb = modId ? modId : thumbnails[ammoTypes.includes(n) ? "AP" : n];
+  const thumb = modId
+    ? modId
+    : AMMO_SPECS[n]
+      ? AMMO_SPECS[n].icon
+      : thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
     return (
       '<img draggable="false" alt="" class="thumb" src="./assets/icons/' +
@@ -98,6 +106,15 @@ function actions(
   const [w, h] = size(a);
   const canRotate = w !== h;
   const fromContainer = !!(container && g === container);
+  const isAmmoBox = g === save.bag && ammoTypes.includes(a.name);
+  const targetAmmoGun = isAmmoBox
+    ? (arsenal.find(
+        (w) => w.name === primary() && w.ammo.includes(a.name),
+      )?.name ?? arsenal.find((w) => w.ammo.includes(a.name))?.name)
+    : undefined;
+  const ammoSelected = !!(
+    targetAmmoGun && getAmmoPref(targetAmmoGun) === a.name
+  );
   panel.innerHTML =
     "<h3>" +
     itemLabel(a.name) +
@@ -105,6 +122,17 @@ function actions(
     weight([a]).toFixed(1) +
     " kg</small></h3>" +
     (fromContainer ? `<button id="takeItem">${tr("takeItem")}</button>` : "") +
+    (targetAmmoGun
+      ? `<button id="selectAmmo"${ammoSelected ? " disabled" : ""}>${
+          ammoSelected
+            ? currentLang === "en"
+              ? `✓ Active for ${targetAmmoGun}`
+              : `✓ Vybráno pro ${targetAmmoGun}`
+            : currentLang === "en"
+              ? `Load next (${targetAmmoGun})`
+              : `Použít při přebití (${targetAmmoGun})`
+        }</button>`
+      : "") +
     (g === save.bag && guns.slice(1).includes(a.name)
       ? `<button id="equipMain">${tr("setPrimary")}</button>`
       : "") +
@@ -149,6 +177,12 @@ function actions(
         return;
       }
       if (!raid) persist();
+      closeActions();
+      refresh();
+      return;
+    }
+    if (k === "selectAmmo" && targetAmmoGun) {
+      setAmmoPref(targetAmmoGun, a.name);
       closeActions();
       refresh();
       return;

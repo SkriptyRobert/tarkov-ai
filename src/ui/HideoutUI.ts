@@ -7,7 +7,16 @@ import {
 import { sites } from "../world/Sites";
 import { label, ammoTypes } from "../gameplay/GridInventory";
 import { main, grid, bindGrid, icon, hud } from "./InventoryUI";
-import { save, primary, persist } from "../gameplay/GameState";
+import {
+  save,
+  primary,
+  persist,
+  effectiveGear,
+  getGearDur,
+  gearRepairCost,
+  repairAllGear,
+} from "../gameplay/GameState";
+import { ARMOR_SPECS } from "../gameplay/CombatMath";
 import {
   anyUpgradeReady,
   canUpgrade,
@@ -21,7 +30,6 @@ import { trader, bindShop } from "./TraderUI";
 import { workbenchHtml, bindWorkbench, stopWorkbench3D } from "./WorkbenchUI";
 import { settings, bindSettings, helpHtml } from "./Settings";
 import { siteLabel, tr, currentLang } from "./I18n";
-import { effectiveGear } from "../gameplay/GameState";
 import { soldierStats } from "../gameplay/ModularData";
 
 export function hideout(
@@ -180,7 +188,19 @@ export function hideout(
       stationLevel("workbench") +
       stationLevel("supply");
     const readyReward = ready.length ? sites[ready[0]].reward : 0;
-    const gearSum = soldierStats(effectiveGear());
+    const gear = effectiveGear();
+    const gearSum = soldierStats(gear);
+    const repairCost = gearRepairCost();
+    const headDur = gear.helmet
+      ? `${Math.ceil(getGearDur(gear.helmet))}/${ARMOR_SPECS[gear.helmet]?.maxDur ?? gearSum.helmet?.armor ?? 0}`
+      : "";
+    const vestDur = gear.vest
+      ? `${Math.ceil(getGearDur(gear.vest))}/${ARMOR_SPECS[gear.vest]?.maxDur ?? gearSum.vest?.armor ?? 0}`
+      : "";
+    const armorHudSummary =
+      [headDur && `H ${headDur}`, vestDur && `V ${vestDur}`]
+        .filter(Boolean)
+        .join(" · ") || "0";
     const armorLabel = gearSum.vest
       ? (currentLang === "en" ? gearSum.vest.nameEn : gearSum.vest.nameCs)
       : tr("noArmor");
@@ -197,7 +217,7 @@ export function hideout(
       screen === "workbench"
         ? workbenchHtml()
         : `<section><article>${grid(false)}<p>${tr("clickItemHint")}</p></article>
-<article>${grid(true)}<div class=kit id=openWbFromKit title="${currentLang === "en" ? "Open 3D Workbench" : "Otevřít 3D Zbraňovou dílnu"}">${icon(primary())}<small>${tr("primarySidearm")}</small><br><b>${primary()}</b> &nbsp; / &nbsp; PM<br>${armorLabel}${helmLabel ? " + " + helmLabel : ""} (${gearSum.armor}) · ${gearSum.cols}×${gearSum.rows} · ${tr("medsCount")} ×${medsN} · ${tr("ammoCount")} ×${ammoN} · ${tr("fragsCount")} ×${fragN}</div>
+<article>${grid(true)}<div class=kit id=openWbFromKit title="${currentLang === "en" ? "Open 3D Workbench" : "Otevřít 3D Zbraňovou dílnu"}">${icon(primary())}<small>${tr("primarySidearm")}</small><br><b>${primary()}</b> &nbsp; / &nbsp; PM<br>${armorLabel}${helmLabel ? " + " + helmLabel : ""} (${armorHudSummary}) · ${gearSum.cols}×${gearSum.rows} · ${tr("medsCount")} ×${medsN} · ${tr("ammoCount")} ×${ammoN} · ${tr("fragsCount")} ×${fragN}</div>
 <p>${tr("bagHint")}</p></article>
 <article>${trader()}</article></section>`;
 
@@ -205,6 +225,7 @@ export function hideout(
 ${bodyHtml}
 <footer><div><b>${banner || tr("defaultBanner")}</b><p>${siteLabel(currentSite().name)} · ${tr("footerMission", { reward: currentSite().reward.toLocaleString("cs") })}</p></div>
 ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward: readyReward.toLocaleString("cs") })}</button>` : ""}
+${repairCost > 0 ? `<button id=repairArmor class="${save.cash >= repairCost ? "ready" : ""}" ${save.cash < repairCost ? "disabled" : ""}>🔧 ${tr("repairArmorBtn", { cost: repairCost.toLocaleString("cs") })}</button>` : ""}
 <button id=timeMode class="${save.night ? "night" : ""}">${save.night ? tr("nightMode") : tr("dayMode")}</button>
 <button id=q>${tr("graphics")} · ${save.high ? tr("high") : tr("medium")}</button>
 <button id=start>${tr("deploy")}</button></footer>`;
@@ -220,6 +241,7 @@ ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward:
       "start",
       "config",
       "claimNow",
+      "repairArmor",
     ]) {
       const btn = document.getElementById(id);
       if (!btn) continue;
@@ -250,6 +272,11 @@ ${ready.length ? `<button id=claimNow class=claimBtn>${tr("turnInBtn", { reward:
             banner = tr("contractTurnedIn", {
               reward: reward.toLocaleString("cs"),
             });
+          show();
+          return;
+        }
+        if (id === "repairArmor" && repairCost > 0 && repairAllGear()) {
+          banner = tr("repairDone", { cost: repairCost.toLocaleString("cs") });
           show();
           return;
         }

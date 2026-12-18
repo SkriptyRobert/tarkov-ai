@@ -11,3 +11,4 @@ Sketchfab CC Attribution models (optimized for browser WebGL in Blender):
 - public/assets/models/attachments/{rds_*,optic_*,grip_*,stock_*,att_suppressor}.glb: Custom Blender low-poly tactical modular attachments fitted to weapon mount_* sockets.
 - public/assets/models/loot/frag_grenade.glb: "M69 Frag Grenade" by rileylewandowski (https://sketchfab.com/3d-models/m69-frag-grenade-e94d90f68bdb4fd68d7a0aac6d9c5dd0), CC-BY, recolored to military olive drab with custom split pull-ring.
 - public/assets/models/loot/{ifak_medkit,tourniquet}.glb: Custom Blender low-poly tactical IFAK pouch & CAT Gen7 combat tourniquet.
+- public/assets/models/loot/ammo_{flesh,balanced,ap}.glb: Custom Blender low-poly color-coded ammo boxes (Flesh, Balanced, AP).

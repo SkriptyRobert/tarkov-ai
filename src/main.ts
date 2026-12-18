@@ -39,7 +39,7 @@ import { maxHp, stationLevel } from "./gameplay/HideoutUpgrades";
 import { put } from "./gameplay/GridInventory";
 import { resetLoot, loot, searchGrid, syncLoot } from "./gameplay/LootSystem";
 import { gun, equip, weapon, reload } from "./gameplay/WeaponSystem";
-import { med, treat, health } from "./gameplay/MedicalSystem";
+import { med, treat, health, syncPlayerArmor } from "./gameplay/MedicalSystem";
 import { move, p, keys, player, touchMove } from "./gameplay/PlayerController";
 import { noise, collapse, resetAI, ai, mobs } from "./gameplay/EnemyAI";
 import { grenades, toss } from "./gameplay/GrenadeSystem";
@@ -250,13 +250,14 @@ function deploy() {
   });
   Object.assign(med, {
     hp: maxHp(),
-    armor: soldierStats(effectiveGear()).armor,
     bleed: false,
     pain: false,
     heal: 0,
     relief: 0,
     hit: 0,
+    limbSlow: 0,
   });
+  syncPlayerArmor();
   let off = Math.floor(Math.random() * 3);
   exits.forEach((g, i) => (g.visible = i !== off));
   p.set(-3, 0, 71);
