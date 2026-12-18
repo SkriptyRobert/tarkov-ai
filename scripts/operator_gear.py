@@ -22,6 +22,8 @@ def noise(step):
             a=(np.roll(a,r,k)+2*a+np.roll(a,-r,k))*.25
     return a
 def tile(name,values):
+    if __name__ != '__main__':
+        return bpy.data.images.load(str(out/(name+'.png')))
     im=bpy.data.images.new(name,n,n,alpha=False)
     rgba=np.ones((n,n,4),dtype='float32')
     rgba[:,:,:3]=np.clip(values,.15,1)[:,:,None]
@@ -226,34 +228,35 @@ def render(path,center,offset,size):
     cam.data.ortho_scale=size
     scene.render.filepath=str(path)
     bpy.ops.render.render(write_still=True)
-gear={}
-for i,name in enumerate(['helmet_beanie','helmet_altyn','vest_light','vest_plate','vest_heavy']):
-    if i<2: helmet(i==1)
-    else: vest(i-2)
-    obj=gear[name]=export(name,shell if i<2 else weave)
-    render(assets/'icons'/(name+'.png'),(0,0,0 if i<2 else .025),(.66,-1,.37),.42 if i<2 else .76)
-    obj.hide_render=True
+if __name__ == '__main__':
+    gear={}
+    for i,name in enumerate(['helmet_beanie','helmet_altyn','vest_light','vest_plate','vest_heavy']):
+        if i<2: helmet(i==1)
+        else: vest(i-2)
+        obj=gear[name]=export(name,shell if i<2 else weave)
+        render(assets/'icons'/(name+'.png'),(0,0,0 if i<2 else .025),(.66,-1,.37),.42 if i<2 else .76)
+        obj.hide_render=True
 
-if '--preview' in sys.argv:
-    bpy.ops.import_scene.gltf(filepath=str(out.parent/'characters/tactical_soldier.glb'))
-    for o in bpy.context.selected_objects:
-        if o.name=='shell':
-            for v in o.data.vertices:
-                w=min(1,max(0,(v.co.z-.98)/.15),max(0,(1.64-v.co.z)/.15))
-                v.co.y*=1-.32*w
-    selection=['helmet_altyn','vest_heavy']
-    filename='operator-preview.png'
-    if '--light' in sys.argv:
-        selection=['helmet_beanie','vest_light']
-        filename='operator-light.png'
-    if '--plate' in sys.argv:
-        selection=['vest_plate']
-        filename='operator-plate.png'
-        bpy.ops.import_scene.gltf(filepath=str(out/'helmet_fast.glb'))
+    if '--preview' in sys.argv:
+        bpy.ops.import_scene.gltf(filepath=str(out.parent/'characters/tactical_soldier.glb'))
         for o in bpy.context.selected_objects:
-            o.location=(0,-.015,1.743)
-            o.scale=(.91,)*3
-    for name in selection:
-        obj=gear[name];obj.hide_render=False;obj.location=(0,-.015,1.735 if name.startswith('helmet') else 1.32)
-    scene.render.resolution_x=scene.render.resolution_y=640
-    render(Path.cwd()/filename,(0,0,1.413),(.45,-1,.14),1.12)
+            if o.name=='shell':
+                for v in o.data.vertices:
+                    w=min(1,max(0,(v.co.z-.98)/.15),max(0,(1.64-v.co.z)/.15))
+                    v.co.y*=1-.32*w
+        selection=['helmet_altyn','vest_heavy']
+        filename='operator-preview.png'
+        if '--light' in sys.argv:
+            selection=['helmet_beanie','vest_light']
+            filename='operator-light.png'
+        if '--plate' in sys.argv:
+            selection=['vest_plate']
+            filename='operator-plate.png'
+            bpy.ops.import_scene.gltf(filepath=str(out/'helmet_fast.glb'))
+            for o in bpy.context.selected_objects:
+                o.location=(0,-.015,1.743)
+                o.scale=(.91,)*3
+        for name in selection:
+            obj=gear[name];obj.hide_render=False;obj.location=(0,-.015,1.735 if name.startswith('helmet') else 1.32)
+        scene.render.resolution_x=scene.render.resolution_y=640
+        render(Path.cwd()/filename,(0,0,1.413),(.45,-1,.14),1.12)

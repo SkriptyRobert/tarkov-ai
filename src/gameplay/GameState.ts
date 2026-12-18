@@ -137,6 +137,14 @@ if (!save.physicalKit) {
   save.ownedGear = [];
   save.physicalKit = true;
 }
+// Older physical saves allowed a full-length scope on the sidearm. Preserve
+// the actual part even when the stash is completely full.
+const sidearm = save.loadouts.PM;
+if (sidearm?.optic && !compatibleMod("PM", "optic", sidearm.optic)) {
+  if (WEAPON_MODS[sidearm.optic] && !put(save.stash, 10, sidearm.optic))
+    save.mods.push(sidearm.optic);
+  delete sidearm.optic;
+}
 export function bagCols() {
   return GEAR_DEFS[save.gear?.pack ?? ""]?.cols ?? 4;
 }
@@ -156,7 +164,8 @@ export function available(name: string, raid = false) {
       (save.stash.some((i) => i.name === name) || save.mods.includes(name)))
   );
 }
-export function compatibleMod(gun: string, slot: WeaponModSlot) {
+export function compatibleMod(gun: string, slot: WeaponModSlot, id?: string) {
+  if (gun === "PM" && slot === "optic" && id) return id === "rds_open_reflex";
   return !(
     (gun === "PM" && (slot === "stock" || slot === "grip")) ||
     (gun === "VSS" && slot === "muzzle")
@@ -227,7 +236,7 @@ export function setWeaponMod(
     (gun !== "PM" && !available(gun, source === "raid" || source === "drop"))
   )
     return false;
-  if (id && (def?.slot !== slot || !compatibleMod(gun, slot))) return false;
+  if (id && (def?.slot !== slot || !compatibleMod(gun, slot, id))) return false;
   if (old === id) return true;
   if (!swap(id, old, source, def?.price)) return false;
   const lo = ((save.loadouts ??= {})[gun] ??= {});

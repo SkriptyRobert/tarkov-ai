@@ -1,4 +1,10 @@
-import { armRig, followWeapon, holdWeapon } from "../gameplay/FieldRig";
+import {
+  armRig,
+  followWeapon,
+  holdWeapon,
+  legRig,
+  solveLeg,
+} from "../gameplay/FieldRig";
 import * as T from "three";
 import { arsenal } from "../gameplay/Arsenal";
 import { guns } from "../gameplay/GridInventory";
@@ -83,6 +89,55 @@ export function stopWorkbench3D() {
   }
 }
 
+// Keep the skeleton alive across loadout changes instead of allocating bone
+// textures again for every selection. The inspection gun is a separate clone.
+function makeOperator() {
+  const body = prefab("tactical_soldier");
+  const arms = [armRig(), armRig()];
+  const carrier = new T.Group();
+  const feet = arms.map((arm, i) => {
+    const side = i ? "R" : "L";
+    body.getObjectByName("arm" + side)?.removeFromParent();
+    const pivot = new T.Group();
+    body.add(arm.root, pivot);
+    return legRig(
+      body.getObjectByName("leg" + side)!,
+      pivot,
+      i ? -0.108 : 0.108,
+    );
+  });
+  body.add(carrier);
+  function pose(t: number, pistol: boolean) {
+    const breath = Math.sin(t * 1.94),
+      shift = Math.sin(0.91 * t + 0.4);
+    body.position.set(0.012 * shift, -0.04 + 0.004 * breath, 0);
+    for (let i = 0; i < 2; i++) {
+      const side = i ? -1 : 1;
+      solveLeg(
+        feet[i],
+        side * 0.064 - body.position.x,
+        side * 0.116,
+        0.825 + body.position.y,
+        0,
+      );
+    }
+    carrier.position.set(
+      pistol ? -0.032 : -0.11,
+      1.255 + 0.008 * breath,
+      pistol ? 0.48 : 0.373,
+    );
+    carrier.rotation.set(
+      0.035 * shift,
+      pistol ? -1.43 : -1.17,
+      -0.35 + 0.022 * breath,
+      "YZX",
+    );
+    followWeapon(carrier, arms);
+  }
+  return { body, carrier, arms, pose };
+}
+let operator: ReturnType<typeof makeOperator> | undefined;
+
 function updatePreviewModels() {
   if (!wbGunGroup || !wbManGroup || !wbCam) return;
   const gName = wbGunName || primary();
@@ -103,17 +158,21 @@ function updatePreviewModels() {
   const wMax = Math.max(
     wb.getSize(new T.Vector3()).x,
     wb.getSize(new T.Vector3()).y,
-    0.35,
+    wbFocus === "both" ? 0.39 : 0.21,
   );
-  const gScale = (wbFocus === "both" ? 1.23 : 1.05) / wMax;
+  const gScale = (wbFocus === "both" ? 1.16 : 1.05) / wMax;
   wep.scale.setScalar(gScale);
   wep.position.set(-wc.x * gScale, -wc.y * gScale, -wc.z * gScale);
   wbGunGroup.add(wep);
 
-  wbManGroup.clear();
-  const soldier = prefab("tactical_soldier");
-  attachGearToSoldier(soldier, gear);
-  wbManGroup.add(soldier);
+  if (wbFocus !== "gun") {
+    const rig = (operator ??= makeOperator());
+    attachGearToSoldier(rig.body, gear);
+    rig.carrier.clear();
+    holdWeapon(rig.carrier, buildWeaponObject(asset, lo), asset, lo, rig.arms);
+    rig.pose(0, gName === "PM");
+    wbManGroup.add(rig.body);
+  }
 
   if (wbFocus === "gun") {
     wbGunGroup.visible = true;
@@ -124,19 +183,7 @@ function updatePreviewModels() {
   } else if (wbFocus === "soldier") {
     wbGunGroup.visible = false;
     wbManGroup.visible = true;
-    // Show the very same grip, sleeves and gun assembly as the raid.
-    const arms = [armRig(), armRig()];
-    const carrier = new T.Group();
-    for (const [i, name] of ["armL", "armR"].entries()) {
-      soldier.getObjectByName(name)?.removeFromParent();
-      soldier.add(arms[i].root);
-    }
-    soldier.add(carrier);
-    wep.scale.setScalar(1);
-    holdWeapon(carrier, wep, asset, lo, arms);
-    carrier.position.set(-0.112, 1.25, gName === "PM" ? 0.51 : 0.365);
-    carrier.rotation.set(0, -1.34, -0.32, "YZX");
-    followWeapon(carrier, arms);
+
     wbManGroup.position.set(0, 0, 0);
     wbCam.position.set(0, 1.05, 3.12);
     wbCam.lookAt(0, 0.95, 0);
@@ -183,6 +230,7 @@ export function workbenchHtml(activeGunName?: string) {
     return `<div class="wbGroup"><h4>${title}</h4><div class="wbBtns">
       <button class="wbItem ${!cur ? "on" : ""}" data-mod-slot="${slot}" data-mod-id=""><span>${isEn ? "Default" : "Výchozí"}</span></button>
       ${mods
+        .filter((m) => compatibleMod(gName, m.slot, m.id))
         .map((m) => {
           const owned = available(m.id);
           const active = cur === m.id;
@@ -304,7 +352,9 @@ export function bindWorkbench(refresh: () => void) {
   const render = () => {
     if (!wbGunGroup || !wbManGroup || !wbRenderer || !wbScene || !wbCam) return;
     wbGunGroup.rotation.set(wbPitch, wbYaw + 0.12, 0);
-    wbManGroup.rotation.y = wbYaw - (wbFocus === "soldier" ? 0.71 : 0.18);
+    wbManGroup.rotation.y = wbYaw + (wbFocus === "soldier" ? 0.43 : 0.07);
+    if (wbManGroup.visible)
+      operator?.pose(performance.now() * 0.001, wbGunName === "PM");
     wbRenderer.render(wbScene, wbCam);
   };
   const fit = () => {
@@ -326,7 +376,21 @@ export function bindWorkbench(refresh: () => void) {
   resizeObserver = new ResizeObserver(fit);
   resizeObserver.observe(vp);
 
+  let lastFrame = 0;
   let dragging = false;
+  const animate = (now: number) => {
+    if (!vp.isConnected) return stopWorkbench3D();
+    if (!document.hidden && now - lastFrame >= (dragging ? 0 : 1000 / 24)) {
+      lastFrame = now;
+      render();
+    }
+    wbRaf = requestAnimationFrame(animate);
+  };
+  if (
+    wbFocus !== "gun" &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    wbRaf = requestAnimationFrame(animate);
   let lastX = 0;
   let lastY = 0;
   vp.onpointerdown = (e) => {

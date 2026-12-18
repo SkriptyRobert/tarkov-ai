@@ -1,4 +1,9 @@
-import { addEyepiece, projectSurface, surfaceMaps } from "./EquipmentFinish";
+import {
+  addEyepiece,
+  printMark,
+  projectSurface,
+  surfaceMaps,
+} from "./EquipmentFinish";
 import { gunModels } from "../gameplay/Arsenal";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -11,6 +16,7 @@ const manifest = {
   characters: {
     tactical_soldier: 0,
     field_glove: 0,
+    field_support: 0,
     field_upper: 0,
     field_sleeve: 0,
   },
@@ -132,7 +138,7 @@ export async function loadAssets() {
               o.material = o.material.clone();
             const mat = o.material as T.MeshStandardMaterial;
             if (name.startsWith("field_")) {
-              const glove = name === "field_glove";
+              const glove = name === "field_glove" || name === "field_support";
               projectSurface(o, glove ? 9 : 4);
               // GLB only supplies vertex dye. Keep shading independent from
               // the glTF default material used by other unpainted meshes.
@@ -146,10 +152,11 @@ export async function loadAssets() {
             }
             if (
               folder === "gear" &&
-              (name.startsWith("vest_") ||
+              (name.startsWith("pack_") ||
+                name.startsWith("vest_") ||
                 (name.startsWith("helmet_") && name !== "helmet_fast"))
             ) {
-              mat.map = name.startsWith("vest_") ? ripstop : grain;
+              mat.map = name.startsWith("helmet_") ? grain : ripstop;
             }
             if (
               (folder === "weapons" || folder === "attachments") &&
@@ -162,28 +169,37 @@ export async function loadAssets() {
                 /wood|walnut/i.test(mat.name) ||
                 (name === "akm" && /Material.02[34]/.test(mat.name));
               mat.color.setHex(
-                furniture
-                  ? 0x865538
-                  : rail
-                    ? 0x63696b
-                    : polymer
-                      ? 0x30332e
-                      : /material_4|gunmetal/i.test(mat.name)
-                        ? 0x41494f
-                        : 0x50565a,
+                mat.name === "oxide"
+                  ? 0x343b41
+                  : mat.name === "slide_steel"
+                    ? 0x535f68
+                    : furniture
+                      ? 0x865538
+                      : rail
+                        ? 0x63696b
+                        : polymer
+                          ? 0x30332e
+                          : /material_4|gunmetal/i.test(mat.name)
+                            ? 0x41494f
+                            : 0x50565a,
               );
               mat.roughness = polymer || furniture ? 0.79 : 0.53;
               mat.metalness = polymer || furniture ? 0.03 : 0.44;
               projectSurface(o, polymer ? 7 : 4);
               mat.map = polymer ? grain : finish;
               mat.envMapIntensity = polymer ? 0.26 : 0.48;
+              printMark(o, mat, name);
             }
             if (
               folder === "attachments" &&
               /lens|glass/i.test(o.material?.name || "")
             ) {
               o.material.transparent = true;
-              o.material.opacity = 0.22;
+              o.material.color.setHex(0x489eaa);
+              o.material.metalness = 0.12;
+              o.material.envMapIntensity = 0.8;
+              o.material.opacity = 0.24;
+              o.material.forceSinglePass = true;
               o.material.depthWrite = false;
               o.material.roughness = 0.06;
               o.castShadow = false;
