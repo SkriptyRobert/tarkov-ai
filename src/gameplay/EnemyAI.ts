@@ -1146,12 +1146,13 @@ export function ai(dt: number, t: number) {
       a.lastVel.copy(playerVel);
       a.alert = 6.5;
 
-      // Shooting logic (only when not sprinting full speed to cover/evade)
+      // Return suppressing fire even while repositioning to cover if target is visible
       const readyToShoot =
         a.reload <= 0 &&
         (a.tactic !== "COVER" ||
-          pos.distanceTo(a.goal) < 0.6 ||
-          a.tacticTimer < 0.3);
+          r < 24 ||
+          pos.distanceTo(a.goal) < 0.8 ||
+          a.tacticTimer < 0.5);
 
       if (readyToShoot && a.delay <= 0) {
         const muzzle = eye.clone().add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
@@ -1168,13 +1169,17 @@ export function ai(dt: number, t: number) {
           pos,
         );
 
-        const firstShotScale = a.burst === 0 ? 0.55 : 1.0;
-        const stanceScale = player.sprint ? 0.45 : player.crouch ? 0.68 : 1.0;
+        const firstShotScale = a.burst === 0 ? 0.78 : 1.0;
+        const stanceScale = player.sprint ? 0.48 : player.crouch ? 0.72 : 1.0;
         const moveScale =
-          a.tactic === "FLANK" || a.tactic === "ADVANCE" ? 0.85 : 1.0;
+          a.tactic === "FLANK" || a.tactic === "ADVANCE"
+            ? 0.9
+            : a.tactic === "COVER"
+              ? 0.82
+              : 1.0;
         const hitProb =
           prof.accuracy *
-          Math.min(1, 15 / Math.max(4, r)) *
+          Math.min(1, 16 / Math.max(4, r)) *
           firstShotScale *
           stanceScale *
           moveScale;
@@ -1193,12 +1198,14 @@ export function ai(dt: number, t: number) {
                 : "limbs";
           const aiAmmo =
             a.gunIdx === 2
-              ? "12g Buckshot"
+              ? "12g Slug"
               : a.gunIdx === 0
                 ? "9×18 PM"
                 : a.gunIdx === 1 || a.gunIdx === 6
                   ? "9×19 PST"
-                  : prof.ammoName;
+                  : a.role === "Strážný" && rand() < 0.35
+                    ? "5.45×39 BP"
+                    : prof.ammoName;
           hurt(prof.damage, zone, aiAmmo);
         }
 

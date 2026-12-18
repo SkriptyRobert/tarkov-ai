@@ -17,6 +17,7 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 - **Odměny za eliminaci při extrakci (`Contracts.ts`)**: vyplacení bonusu za eliminované Scavy (`750 ₽`), Strážné (`1 800 ₽`) a Předáka (`8 500 ₽`) při úspěšné evakuaci.
 
 ### Vylepšeno
+- **Nebezpečnost AI Scavů a Strážných (`BossAI.ts`, `EnemyAI.ts`)**: zvýšena kadence, velikost dávek (`4–5` ran), přesnost i základní poškození (`32` / `35` dmg s municí `Balanced` a občasným `AP` u Strážných); Scavové při přesunu do krytu vracejí krycí palbu a rychleji zahajují boj.
 - **AI stavový automat a Boss Předák (`BossAI.ts`, `EnemyAI.ts`)**: přidány taktiky **`RETREAT`** a **`HEAL`** za krytem při poklesu HP, doplnění zásobníku po přebití, reálný zvuk zbraně podle výbavy AI a agresivnější Předák (`240 HP`, vyšší přesnost i dávky, rádiové varování před útokem, spravedlivá reakční prodleva a vyváženější tabulka kořisti).
 - **Ekonomické vyvážení (`GridInventory.ts`, `ModularData.ts`, `Sites.ts`)**: upraveny ceny léčení, zbrojí Lv 1–3 i průbojné munice oproti zvýšeným odměnám za zakázky a noční bonus (`+4 000 ₽`).
 
