@@ -195,6 +195,10 @@ function spawn(role: string) {
 export type Mob = ReturnType<typeof spawn>;
 
 const loadouts = [3, 6, 7, 10, 8, 1, 2, 9, 10, 0];
+const VULKAN_IDX = Math.max(
+  0,
+  arsenal.findIndex((w) => w.asset === "vulkan"),
+);
 export const mobs = Array.from({ length: population }, (_, i) =>
   spawn(elite[i] || "Scav"),
 );
@@ -264,7 +268,10 @@ export function resetAI() {
     }
     const { gear, wepMods } = rollEnemyLoadout(i, plans[i].squad, raidSeed);
     a.gear = gear;
-    a.gunIdx = loadouts[(i + (i >= 3 ? raidSeed : 0)) % loadouts.length];
+    a.gunIdx =
+      i === 0
+        ? VULKAN_IDX
+        : loadouts[(i + (i >= 3 ? raidSeed : 0)) % loadouts.length];
     attachGearToSoldier(a.body, gear);
     tintUniform(
       a.body,

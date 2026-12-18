@@ -152,7 +152,9 @@ export function equip(first = true, reset = false) {
       ? Math.min(0.025, -0.34 - wp.z)
       : -wp.z - relief * opticScale;
     if (!opticDef.magnified) {
-      adsDot = pane(model, wp.y + lensH, wp.z + 0.005, 0.011 * opticScale);
+      const paneR =
+        (opticDef.id === "optic_2x_prism" ? 0.0208 : 0.011) * opticScale;
+      adsDot = pane(model, wp.y + lensH, wp.z + 0.005, paneR);
       adsDot.scale.setScalar(0.00135 * opticScale);
       adsDot.visible = false;
     }
