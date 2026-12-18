@@ -26,49 +26,51 @@ import {
   GEAR_LIST,
 } from "../gameplay/ModularData";
 import { icon, itemLabel, main } from "./InventoryUI";
+import { AMMO_SPECS } from "../gameplay/CombatMath";
+import { arsenal } from "../gameplay/Arsenal";
 import { currentLang, tr } from "./I18n";
 
 let tab = 2,
   feedback = "";
 
 const infoCs: Record<string, string> = {
-  IFAK: "Obnoví zdraví • 5",
-  Tourniquet: "Zastaví krvácení • 4",
-  Painkillers: "Potlačí bolest • 6",
-  NVG: "Noční vidění • N",
-  Frag: "Granát • H",
-  AP: "Munice pro celou výpravu",
-  PM: "Taktická pistole (záložní 2)",
-  M4A1: "Modulární karabina AR-15 / M4",
-  AKM: "Těžká útočná puška 7.62",
-  "AK-74M": "Útočná puška 5.45",
-  M870: "Opakovací brokovnice 12g",
-  MP5: "Kompaktní samopal",
-  Rys: "Taktický samopal Vector",
-  Struna: "Bojová puška SCAR-H",
-  Vulkán: "Lehký kulomet M249",
-  VSS: "Tichá puška s tlumičem",
-  SVD: "Odstřelovací puška Marksman",
+  IFAK: "Obnoví zdraví • klávesa 5",
+  Tourniquet: "Zastaví krvácení • klávesa 4",
+  Painkillers: "Potlačí bolest • klávesa 6",
+  NVG: "Noční vidění • klávesa N",
+  Frag: "Tříštivý granát • klávesa H",
+  AP: "Průbojné střelivo 5.45×39 (Pen 48)",
+  PM: "Taktická pistole (záložní [2]) · 9×18: SP / PM / PBM",
+  M4A1: "Modulární karabina AR-15 · 5.45×39: HP / PS / BP",
+  AKM: "Těžká útočná puška · 5.45×39: HP / PS / BP",
+  "AK-74M": "Útočná puška · 5.45×39: HP / PS / BP",
+  M870: "Opakovací brokovnice · 12g: Buckshot / Slug / AP-20",
+  MP5: "Kompaktní samopal · 9×19: HP / PST / AP",
+  Rys: "Taktický samopal Vector · 9×19: HP / PST / AP",
+  Struna: "Poloautomatická puška · 5.45×39: HP / PS / BP",
+  Vulkán: "Lehký kulomet M249 · 5.45×39: HP / PS / BP",
+  VSS: "Tichá puška s tlumičem · 5.45×39: HP / PS / BP",
+  SVD: "Odstřelovací puška · 5.45×39: HP / PS / BP",
 };
 
 const infoEn: Record<string, string> = {
-  IFAK: "Restores health • 5",
-  Tourniquet: "Stops bleeding • 4",
-  Painkillers: "Relieves pain • 6",
-  NVG: "Night vision • N",
-  Frag: "Frag grenade • H",
-  AP: "Armor-piercing ammo for whole raid",
-  PM: "Tactical pistol (sidearm 2)",
-  M4A1: "Modular AR-15 / M4 carbine",
-  AKM: "Heavy assault rifle 7.62",
-  "AK-74M": "Assault rifle 5.45",
-  M870: "Pump shotgun 12g",
-  MP5: "Compact SMG",
-  Rys: "Tactical SMG Vector",
-  Struna: "Battle rifle SCAR-H",
-  Vulkán: "Light machine gun M249",
-  VSS: "Integrally suppressed rifle",
-  SVD: "Marksman precision rifle",
+  IFAK: "Restores health • key 5",
+  Tourniquet: "Stops bleeding • key 4",
+  Painkillers: "Relieves pain • key 6",
+  NVG: "Night vision • key N",
+  Frag: "Frag grenade • key H",
+  AP: "Armor-piercing ammo 5.45×39 (Pen 48)",
+  PM: "Tactical pistol (sidearm [2]) · 9×18: SP / PM / PBM",
+  M4A1: "Modular AR-15 carbine · 5.45×39: HP / PS / BP",
+  AKM: "Heavy assault rifle · 5.45×39: HP / PS / BP",
+  "AK-74M": "Assault rifle · 5.45×39: HP / PS / BP",
+  M870: "Pump shotgun · 12g: Buckshot / Slug / AP-20",
+  MP5: "Compact SMG · 9×19: HP / PST / AP",
+  Rys: "Tactical SMG Vector · 9×19: HP / PST / AP",
+  Struna: "Semi-auto battle rifle · 5.45×39: HP / PS / BP",
+  Vulkán: "Light machine gun M249 · 5.45×39: HP / PS / BP",
+  VSS: "Integrally suppressed rifle · 5.45×39: HP / PS / BP",
+  SVD: "Marksman rifle · 5.45×39: HP / PS / BP",
 };
 
 export function trader() {
@@ -159,6 +161,40 @@ export function trader() {
           save.stash.some((a) => a.name === n));
       const isGunPrimary = n === gun;
 
+      const ammoSpec = AMMO_SPECS[n];
+      const compatibleGuns = ammoSpec
+        ? arsenal
+            .filter((w) => w.ammo.includes(n))
+            .map((w) => w.name)
+            .join(", ")
+        : "";
+      const roleNote = ammoSpec
+        ? ammoSpec.tier === "flesh"
+          ? isEn
+            ? "Unarmored limbs/flesh · no armor pen"
+            : "Tělo/končetiny · bez průrazu"
+          : ammoSpec.tier === "ap"
+            ? isEn
+              ? "Pierces Lv 2–3 armor"
+              : "Průbojné proti Lv 2–3"
+            : isEn
+              ? "Balanced vs Lv 1–2"
+              : "Univerzální proti Lv 1–2"
+        : "";
+      const pelletTag =
+        ammoSpec?.pelletCount === 9
+          ? isEn
+            ? "9 pellets · "
+            : "9 broků · "
+          : ammoSpec?.pelletCount === 1
+            ? isEn
+              ? "Slug · "
+              : "Jednotná střela · "
+            : "";
+      const ammoDesc = ammoSpec
+        ? `${pelletTag}Pen ${ammoSpec.pen} · ${ammoSpec.hpMult.toFixed(2)}× HP · ${roleNote} · [${compatibleGuns}]`
+        : undefined;
+
       const sub = mdef
         ? isEn
           ? mdef.descEn
@@ -167,7 +203,7 @@ export function trader() {
           ? isEn
             ? gdef.descEn
             : gdef.descCs
-          : info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
+          : ammoDesc || info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
 
       const rightBadge =
         isModEquipped || isGearEquipped || isGunPrimary

@@ -6,7 +6,7 @@ export const sites = [
     paint: "#b65b32",
     sign: "ЭНЕРГО • 01",
     loot: "Rys",
-    reward: 8500,
+    reward: 9500,
   },
   {
     name: "Strojírna",
@@ -15,7 +15,7 @@ export const sites = [
     paint: "#466a75",
     sign: "МЕХАНИКА • 02",
     loot: "Struna",
-    reward: 10500,
+    reward: 13000,
   },
   {
     name: "Radiostanice",
@@ -24,7 +24,7 @@ export const sites = [
     paint: "#76734e",
     sign: "СВЯЗЬ • 03",
     loot: "Vulkán",
-    reward: 13500,
+    reward: 17500,
   },
 ];
 export function reserved(x: number, z: number, margin = 0) {

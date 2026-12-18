@@ -27,6 +27,9 @@ import {
 } from "../world/CollisionSystem";
 import { elite, profile, type RoleProfile } from "./BossAI";
 import { hurt } from "./MedicalSystem";
+import { ARMOR_SPECS, type HitZone, resolveArmorHit } from "./CombatMath";
+import { resetRaidKills, recordRaidKill } from "./Contracts";
+import { isTouchMode } from "../ui/TouchControls";
 import { cue, shot } from "../engine/AudioSynth";
 import { add } from "../world/Interactables";
 import { lamp } from "../engine/LightingWeather";
@@ -126,7 +129,30 @@ export type Tactic =
   | "RELOAD"
   | "SEARCH"
   | "EVADE"
+  | "RETREAT"
+  | "HEAL"
   | "REJOIN";
+
+function logAI(a: Mob, nextState: string, reason: string) {
+  const w = window as unknown as {
+    __aiDebug?: boolean;
+    __combatDebug?: boolean;
+    __aiLog?: string[];
+  };
+  if (
+    !w.__aiDebug &&
+    !w.__combatDebug &&
+    !(
+      import.meta.env.DEV &&
+      typeof location !== "undefined" &&
+      location.search === "?qa"
+    )
+  )
+    return;
+  const line = `[AI ${a.role}] ${a.state}/${a.tactic} -> ${nextState} (${reason}) hp=${Math.round(a.hp)}/${a.maxHp}`;
+  (w.__aiLog ??= []).push(line);
+  if (w.__aiLog.length > 60) w.__aiLog.shift();
+}
 
 function spawn(role: string) {
   const g = new T.Group(),
@@ -161,6 +187,11 @@ function spawn(role: string) {
     flash,
     hp: 100,
     maxHp: 100,
+    headArmor: 0,
+    vestArmor: 0,
+    heals: 1,
+    healCooldown: 0,
+    retreatPos: new V(),
     state: "PATROL",
     tactic: "HOLD" as Tactic,
     tacticTimer: 0,
@@ -245,6 +276,7 @@ function tickTracers(dt: number) {
 export function resetAI() {
   clearTracers();
   clearDistantWeapons();
+  resetRaidKills();
   hasPrevPlayer = false;
   const plans = patrolPlan();
   const raidSeed = Math.floor(rand() * 12);
@@ -318,8 +350,21 @@ export function resetAI() {
     a.g.position.copy(a.home);
     a.prevPos.copy(a.home);
     a.g.visible = true;
-    const vestBonus = gear.vest ? (GEAR_DEFS[gear.vest]?.armor ?? 0) * 0.35 : 0;
-    a.maxHp = a.hp = Math.round((i === 0 ? 235 : i < 3 ? 128 : 65) + vestBonus);
+    a.headArmor = gear.helmet ? (ARMOR_SPECS[gear.helmet]?.maxDur ?? 0) : 0;
+    a.vestArmor = gear.vest ? (ARMOR_SPECS[gear.vest]?.maxDur ?? 0) : 0;
+    a.heals = i === 0 ? 2 : 1;
+    a.healCooldown = 0;
+    a.maxHp = a.hp = isTouchMode()
+      ? i === 0
+        ? 195
+        : i < 3
+          ? 105
+          : 68
+      : i === 0
+        ? 240
+        : i < 3
+          ? 125
+          : 85;
     a.state = "PATROL";
     a.tactic = "HOLD";
     a.tacticTimer = 0;
@@ -397,10 +442,15 @@ function occupiedPositions(exclude: Mob): T.Vector3[] {
   return list;
 }
 
-function seekCoverFor(a: Mob, threat: T.Vector3, duration: number) {
+function seekCoverFor(
+  a: Mob,
+  threat: T.Vector3,
+  duration: number,
+  tactic: "COVER" | "RETREAT" = "COVER",
+) {
   const cover = findCover(a.g.position, threat, occupiedPositions(a));
   if (cover) {
-    a.tactic = "COVER";
+    a.tactic = tactic;
     a.tacticTimer = duration;
     a.goal.copy(cover.pos);
     a.coverCrouch = cover.crouch;
@@ -511,9 +561,29 @@ export function suppress(impact: T.Vector3, shooterOrigin: T.Vector3) {
   }
 }
 
-export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
+export function hit(
+  a: Mob,
+  d: number,
+  fromPos?: T.Vector3,
+  zone: HitZone = "torso",
+  ammoName = "5.45×39 PS",
+) {
   if (a.hp <= 0) return;
-  a.hp -= d;
+  const armorId =
+    zone === "head" ? a.gear.helmet : zone === "torso" ? a.gear.vest : undefined;
+  const curDur =
+    zone === "head" ? a.headArmor : zone === "torso" ? a.vestArmor : 0;
+  const res = resolveArmorHit({
+    targetLabel: `${a.role}(${a.gear.helmet || "-"}/${a.gear.vest || "-"})`,
+    baseDamage: d,
+    zone,
+    ammoName,
+    armorId,
+    currentDur: curDur,
+  });
+  if (zone === "head") a.headArmor = res.nextDur;
+  else if (zone === "torso") a.vestArmor = res.nextDur;
+  a.hp -= res.hpDmg;
   const threat = fromPos ?? p;
   if (a.hp <= 0) {
     save.stats = {
@@ -528,6 +598,29 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
     const gearDrops = [a.gear.vest, a.gear.helmet, a.gear.pack]
       .filter((id): id is string => !!id && !!GEAR_DEFS[id])
       .map((id) => GEAR_DEFS[id].lootName);
+    recordRaidKill(a.role);
+    const bossTrophy =
+      a.role === elite[0]
+        ? rand() < 0.28
+          ? "Bitcoin"
+          : rand() < 0.4
+            ? "GPU"
+            : rand() < 0.55
+              ? "Flash disk"
+              : "Watch"
+        : a.role === "Strážný"
+          ? rand() < 0.45
+            ? "IFAK"
+            : "Frag"
+          : rand() < 0.45
+            ? "5.45×39 HP"
+            : "Tourniquet";
+    const corpseRoll =
+      a.role === elite[0]
+        ? ["Office key", "Dolary", "5.45×39 BP", bossTrophy]
+        : a.role === "Strážný"
+          ? ["5.45×39 PS", bossTrophy]
+          : ["Roubly", bossTrophy];
     add(
       a.role === "Scav"
         ? "Prohledat Scava"
@@ -538,13 +631,9 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
       v.y + 0.34,
       v.z,
       wep.name,
-      ...(wep.ammo.length ? [wep.ammo.at(-1)!] : []),
-      "Roubly",
       ...a.parts,
       ...gearDrops,
-      ...(a.role === elite[0]
-        ? ["Office key", "GPU", "Bitcoin"]
-        : ["Watch", rand() > 0.5 ? "IFAK" : "Frag"]),
+      ...corpseRoll,
     );
     // Nearby squadmates react to seeing/hearing a buddy go down
     alertNearby(a, threat, 16, true);
@@ -560,7 +649,18 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
     cue("radio");
   }
   alertNearby(a, threat, 18, true);
-  if (a.tactic !== "EVADE") {
+  const prof = profile(a.role);
+  if (
+    a.heals > 0 &&
+    a.healCooldown <= 0 &&
+    a.hp < a.maxHp * prof.retreatFrac
+  ) {
+    if (seekCoverFor(a, threat, 3.2, "RETREAT")) {
+      logAI(a, "RETREAT", "low-hp-hit");
+      return;
+    }
+  }
+  if (a.tactic !== "EVADE" && a.tactic !== "RETREAT" && a.tactic !== "HEAL") {
     if (!seekCoverFor(a, threat, 1.5 + rand() * 0.9)) {
       a.goal.copy(threat);
       a.tactic = "ADVANCE";
@@ -603,12 +703,23 @@ function squadAnchors(a: Mob): number {
 
 function chooseCombatTactic(a: Mob, range: number, prof: RoleProfile) {
   a.crouch = false;
+  if (
+    a.heals > 0 &&
+    a.healCooldown <= 0 &&
+    a.hp < a.maxHp * prof.retreatFrac
+  ) {
+    if (seekCoverFor(a, p, 3.0, "RETREAT")) {
+      logAI(a, "RETREAT", "low-hp");
+      return;
+    }
+  }
   if (a.reload > 0 || a.hp < a.maxHp * 0.48 || rand() < prof.coverBias * 0.72) {
     if (seekCoverFor(a, p, a.reload > 0 ? a.reload + 0.3 : 1.3 + rand() * 0.8))
       return;
   }
   if (
-    squadAnchors(a) > 0 &&
+    (squadAnchors(a) > 0 ||
+      (prof.pushRange > 0 && range <= prof.pushRange)) &&
     range > 7 &&
     range < 28 &&
     rand() < prof.flankBias
@@ -622,7 +733,10 @@ function chooseCombatTactic(a: Mob, range: number, prof: RoleProfile) {
       return;
     }
   }
-  if (range > prof.range[1]) {
+  if (
+    range > prof.range[1] ||
+    (prof.pushRange > 0 && range <= prof.pushRange && range > prof.range[0])
+  ) {
     a.tactic = "ADVANCE";
     a.tacticTimer = 2.2;
     a.goal.copy(p);
@@ -889,7 +1003,11 @@ export function ai(dt: number, t: number) {
     a.delay -= dt;
     a.alert -= dt;
     a.tacticTimer -= dt;
-    if (a.reload > 0) a.reload = Math.max(0, a.reload - dt);
+    if (a.healCooldown > 0) a.healCooldown = Math.max(0, a.healCooldown - dt);
+    if (a.reload > 0) {
+      a.reload = Math.max(0, a.reload - dt);
+      if (a.reload === 0) a.ammo = prof.mag;
+    }
     a.flash.visible =
       !a.parts.includes("att_suppressor") &&
       a.gunIdx !== 4 &&
@@ -994,11 +1112,43 @@ export function ai(dt: number, t: number) {
       onStairPath = nav.onStairPath;
       faceDir = moveDir;
       a.crouch = false;
+    } else if (a.tactic === "RETREAT") {
+      const nav = followNavPath(a, a.goal, dt);
+      onStairPath = nav.onStairPath;
+      if (nav.arrived || a.tacticTimer <= 0 || !sight) {
+        moveSpeed = 0;
+        a.crouch = true;
+        a.tactic = "HEAL";
+        a.tacticTimer = a.role === "Předák" ? 3.0 : 2.5;
+        a.delay = a.tacticTimer + 0.25;
+        cue("radio");
+        logAI(a, "HEAL", "in-cover");
+      } else {
+        a.crouch = false;
+        moveDir.copy(nav.dir);
+        moveSpeed = prof.sprintSpeed * 0.94;
+        faceDir = moveDir;
+      }
+    } else if (a.tactic === "HEAL") {
+      moveSpeed = 0;
+      a.crouch = true;
+      a.delay = Math.max(a.delay, 0.35);
+      faceDir = a.lastSeen.clone().sub(pos);
+      if (a.tacticTimer <= 0) {
+        a.hp = Math.min(a.maxHp, a.hp + prof.healAmount);
+        a.heals = Math.max(0, a.heals - 1);
+        a.healCooldown = 14;
+        a.crouch = false;
+        logAI(a, "COMBAT", `healed +${prof.healAmount}`);
+        chooseCombatTactic(a, r, prof);
+      }
     } else if (seen) {
       if (a.state !== "COMBAT") {
         cue("radio");
         alertNearby(a, p, 18, false);
-        a.delay = 0.42 + rand() * 0.25;
+        const [d0, d1] = prof.firstShotDelay;
+        a.delay = d0 + rand() * (d1 - d0);
+        logAI(a, "COMBAT", "spotted");
         a.state = "COMBAT";
         chooseCombatTactic(a, r, prof);
       }
@@ -1007,12 +1157,14 @@ export function ai(dt: number, t: number) {
       a.lastVel.copy(playerVel);
       a.alert = 6.5;
 
-      // Shooting logic (only when not sprinting full speed to cover/evade)
+      const touch = isTouchMode();
+      // Return suppressing fire while repositioning on desktop; pause during cover sprints on mobile
       const readyToShoot =
         a.reload <= 0 &&
         (a.tactic !== "COVER" ||
-          pos.distanceTo(a.goal) < 0.6 ||
-          a.tacticTimer < 0.3);
+          (!touch && r < 16) ||
+          pos.distanceTo(a.goal) < 0.8 ||
+          a.tacticTimer < 0.5);
 
       if (readyToShoot && a.delay <= 0) {
         const muzzle = eye.clone().add(new V(fwdX * 0.65, -0.14, fwdZ * 0.65));
@@ -1022,19 +1174,54 @@ export function ai(dt: number, t: number) {
           .clone()
           .addScaledVector(aimDir, Math.min(r, hitDist));
         spawnTracer(muzzle, tracerEnd);
-        shot(1, false, indoor(pos), pos);
+        shot(
+          a.gunIdx,
+          a.parts.includes("att_suppressor") || a.gunIdx === 4,
+          indoor(pos),
+          pos,
+        );
 
-        const firstShotScale = a.burst === 0 ? 0.55 : 1.0;
-        const stanceScale = player.sprint ? 0.45 : player.crouch ? 0.68 : 1.0;
+        const firstShotScale = a.burst === 0 ? (touch ? 0.55 : 0.62) : 1.0;
+        const stanceScale = player.sprint ? 0.48 : player.crouch ? 0.72 : 1.0;
         const moveScale =
-          a.tactic === "FLANK" || a.tactic === "ADVANCE" ? 0.85 : 1.0;
+          a.tactic === "FLANK" || a.tactic === "ADVANCE"
+            ? 0.9
+            : a.tactic === "COVER"
+              ? 0.65
+              : 1.0;
         const hitProb =
           prof.accuracy *
-          Math.min(1, 15 / Math.max(4, r)) *
+          Math.min(1, 16 / Math.max(4, r)) *
           firstShotScale *
           stanceScale *
           moveScale;
-        if (rand() < hitProb) hurt(prof.damage);
+        if (rand() < hitProb) {
+          const zr = rand();
+          const zone: HitZone = player.crouch
+            ? zr < 0.2
+              ? "head"
+              : zr < 0.72
+                ? "torso"
+                : "limbs"
+            : zr < 0.11
+              ? "head"
+              : zr < 0.68
+                ? "torso"
+                : "limbs";
+          const aiAmmo =
+            a.gunIdx === 2
+              ? touch
+                ? "12g Buckshot"
+                : "12g Slug"
+              : a.gunIdx === 0
+                ? "9×18 PM"
+                : a.gunIdx === 1 || a.gunIdx === 6
+                  ? "9×19 PST"
+                  : !touch && a.role === "Strážný" && rand() < 0.15
+                    ? "5.45×39 BP"
+                    : prof.ammoName;
+          hurt(prof.damage, zone, aiAmmo);
+        }
 
         a.burst++;
         a.ammo--;

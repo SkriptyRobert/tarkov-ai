@@ -12,7 +12,9 @@ import {
   use,
   getLoadout,
   effectiveGear,
+  getAmmoPref,
 } from "./GameState";
+import { getAmmoSpec } from "./CombatMath";
 import {
   WEAPON_MODS,
   attachmentScale,
@@ -27,6 +29,7 @@ import { med } from "./MedicalSystem";
 export const gun = {
   id: 0,
   ap: false,
+  ammoName: "5.45×39 PS",
   ammo: 0,
   reserve: 0,
   cap: 0,
@@ -50,7 +53,7 @@ export const gun = {
 
 const model = new T.Group(),
   flash = new T.PointLight(0xff9d39, 0, 2),
-  slots = new Map<number, number[]>();
+  slots = new Map<number, [number, number, string]>();
 model.add(flash);
 const fill = new T.DirectionalLight(0xffefd9, 1.05);
 fill.position.set(-0.6, 0.8, 0.55);
@@ -66,7 +69,7 @@ let adsZ = -0.26;
 export function equip(first = true, reset = false) {
   let g = gun;
   if (reset) slots.clear();
-  else slots.set(g.id, [g.ammo, g.reserve, +g.ap]);
+  else slots.set(g.id, [g.ammo, g.reserve, g.ammoName]);
 
   const name = first ? primary() : "PM";
   const i = (g.id = Math.max(0, guns.indexOf(name)));
@@ -84,14 +87,22 @@ export function equip(first = true, reset = false) {
   g.hipSpread = wStats.hipSpreadMult;
   g.cap = arsenal[i].cap;
 
-  const [rounds, reserve, ap] = slots.get(i) || [
+  const list = compatible[i];
+  const pref = getAmmoPref(name);
+  const defaultAmmo =
+    (pref && list.includes(pref) ? pref : undefined) ??
+    (i === 2 ? list[0] : list[1] ?? list[0]) ??
+    "5.45×39 PS";
+
+  const [rounds, reserve, loadedName] = slots.get(i) || [
     g.cap,
-    g.cap * (i === 0 ? 2 : i >= 4 ? 3 : 1),
-    0,
+    g.cap * (i === 0 ? 2 : 1),
+    defaultAmmo,
   ];
   g.ammo = rounds;
   g.reserve = reserve;
-  g.ap = !!ap;
+  g.ammoName = loadedName;
+  g.ap = getAmmoSpec(loadedName).tier === "ap";
   g.auto = arsenal[i].auto;
   g.reload = g.ads = g.kick = g.delay = 0;
   g.aim = g.fire = false;
@@ -196,11 +207,16 @@ export function weapon(dt: number, shoot: () => void) {
   if (g.reload) {
     if ((g.reload -= dt * reloadSpeedMult()) <= 0) {
       g.reload = 0;
-      let pack = compatible[g.id].find(has);
+      const list = compatible[g.id];
+      const pref = getAmmoPref(arsenal[g.id].name);
+      const pack =
+        (pref && list.includes(pref) && has(pref) ? pref : undefined) ??
+        list.find(has);
       if (pack && use(pack)) {
         g.reserve += g.cap;
-        g.ap = /AP|BP/.test(pack);
-      } else g.ap = false;
+        g.ammoName = pack;
+        g.ap = getAmmoSpec(pack).tier === "ap";
+      }
       let n = Math.min(g.cap - g.ammo, g.reserve);
       g.ammo += n;
       g.reserve -= n;

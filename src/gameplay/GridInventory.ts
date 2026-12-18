@@ -1,14 +1,12 @@
 import { arsenal } from "./Arsenal";
+import { AMMO_SPECS } from "./CombatMath";
 import { currentLang } from "../ui/I18n";
 export type Item = { name: string; x: number; y: number; r: boolean };
 export const guns = arsenal.map((a) => a.name);
 export const catalog: Record<string, number> = {
-  "5.45×39 PS": 650,
-  "5.45×39 BP": 1750,
-  "9×18 PM": 350,
-  "9×19 PST": 550,
-  "9×19 AP": 1350,
-  "12g Buckshot": 625,
+  ...Object.fromEntries(
+    Object.entries(AMMO_SPECS).map(([name, spec]) => [name, spec.price]),
+  ),
   Roubly: 2500,
   Dolary: 4200,
   Bitcoin: 46000,
@@ -20,21 +18,21 @@ export const catalog: Record<string, number> = {
   Konzerva: 480,
   ...Object.fromEntries(arsenal.map((a) => [a.name, a.price])),
   "Kurýrní kufr": 5200,
-  "Armor I": 3100,
-  "Armor II": 6300,
-  "Armor III": 9800,
-  "Helmet I": 1400,
-  "Helmet II": 3800,
-  "Helmet III": 7400,
+  "Armor I": 3200,
+  "Armor II": 7800,
+  "Armor III": 14500,
+  "Helmet I": 1800,
+  "Helmet II": 4600,
+  "Helmet III": 9800,
   "Pack Sling": 1200,
   "Pack Assault": 2900,
   "Pack Raid": 5600,
   NVG: 4800,
-  Frag: 900,
-  IFAK: 850,
-  Tourniquet: 350,
-  Painkillers: 480,
-  AP: 1900,
+  Frag: 1100,
+  IFAK: 2200,
+  Tourniquet: 850,
+  Painkillers: 1100,
+  AP: 4200,
   Watch: 6100,
   GPU: 26000,
   "Office key": 2000,
@@ -92,6 +90,51 @@ export function put(g: Item[], cols: number, name: string, rows = cols) {
       }
   return false;
 }
+function itemRank(name: string): number {
+  if (guns.includes(name)) return 0;
+  if (
+    name.startsWith("Armor") ||
+    name.startsWith("Helmet") ||
+    name.startsWith("Pack") ||
+    name === "NVG"
+  )
+    return 1;
+  if (["IFAK", "Tourniquet", "Painkillers", "Frag"].includes(name)) return 2;
+  if (AMMO_SPECS[name] || name === "AP") return 3;
+  return 4;
+}
+export function sortGrid(g: Item[], cols: number, rows = cols): boolean {
+  if (g.length < 2) return false;
+  const pack = (ordered: Item[]) => {
+    const out: Item[] = [];
+    for (const item of ordered) {
+      if (!put(out, cols, item.name, rows)) return null;
+    }
+    return out;
+  };
+  const byCat = [...g].sort((a, b) => {
+    const ra = itemRank(a.name);
+    const rb = itemRank(b.name);
+    if (ra !== rb) return ra - rb;
+    const [wa, ha] = size(a);
+    const [wb, hb] = size(b);
+    const diffArea = wb * hb - wa * ha;
+    if (diffArea !== 0) return diffArea;
+    return (
+      (catalog[b.name] ?? 0) - (catalog[a.name] ?? 0) ||
+      a.name.localeCompare(b.name)
+    );
+  });
+  const byArea = [...g].sort((a, b) => {
+    const [wa, ha] = size(a);
+    const [wb, hb] = size(b);
+    return wb * hb - wa * ha || Math.max(wb, hb) - Math.max(wa, ha);
+  });
+  const packed = pack(byCat) ?? pack(byArea);
+  if (!packed) return false;
+  g.splice(0, g.length, ...packed);
+  return true;
+}
 export function weight(g: Item[]) {
   return g.reduce(
     (s, a) =>
@@ -101,14 +144,7 @@ export function weight(g: Item[]) {
   );
 }
 
-export const ammoTypes = [
-  "9×18 PM",
-  "9×19 PST",
-  "12g Buckshot",
-  "5.45×39 PS",
-  "9×19 AP",
-  "5.45×39 BP",
-];
+export const ammoTypes = Object.keys(AMMO_SPECS);
 export function label(n: string) {
   if (currentLang === "en") {
     const enMap: Record<string, string> = {

@@ -9,6 +9,28 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ---
 
+## [0.6.0] - 2026-12-18
+
+### Technické
+- Veřejné repozitářové dokumenty v angličtině (`README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `FOUNDRY.md`), `LICENSE` (MIT) a metadata v `package.json`.
+
+### Přidáno
+- **3zónové hitboxy a oddělená výdrž zbroje (`CombatMath.ts`, `Ballistics.ts`, `MedicalSystem.ts`, `EnemyAI.ts`)**: samostatné zásahové zóny **hlava/helma (`2.2×`)**, **trup/vesta (`1.0×`)** a **nechráněné končetiny (`0.7×`)** s výpočtem penetrace vs. efektivní třídy zbroje a degradací výdrže pro hráče i všechny AI (včetně **Altynu** a **Heavy Armor** u Předáka).
+- **3 úrovně munice a vlastní ikony (`Arsenal.ts`, `GridInventory.ts`, `InventoryUI.ts`, `ammo_{flesh,balanced,ap}.glb`)**: každá ráže má munici **Flesh** (nízká penetrace, vysoké poškození těla / broky), **Balanced** (univerzální / jednotná střela pro M870) a **AP** (průbojná), s výběrem aktivní munice v batohu a novými barevně rozlišenými 3D modely i ikonami krabiček.
+- **Trvalá výdrž a opravy zbroje (`GameState.ts`, `FieldEquipment.ts`, `HideoutUI.ts`)**: poškození helmy a vesty se přenáší z raidu do Úkrytu s možností opravy za rubly.
+- **Odměny za eliminaci při extrakci (`Contracts.ts`)**: vyplacení bonusu za eliminované Scavy (`750 ₽`), Strážné (`1 800 ₽`) a Předáka (`8 500 ₽`) při úspěšné evakuaci.
+
+### Vylepšeno
+- **Nižší šance na krvácení (`MedicalSystem.ts`)**: snížena pravděpodobnost vyvolání krvácení po zásahu (hlava při průstřelu `25 %` → `12 %`, končetiny `30 %` → `14 %`, trup `24 % / 10 %` → `11 % / 2 %`), aby nebylo nutné používat turniket po každé krátké přestřelce.
+- **Vyvážení obtížnosti Scavů a Strážných (~55 % na stupnici) (`BossAI.ts`, `EnemyAI.ts`)**: zmírněna přesnost (`0.24` / `0.29`), základní poškození (`26` / `30`), první výstřel v dávce (`0.62`), krycí střelba za běhu (`< 16 m`) a podíl `BP` munice u Strážných (`15 %`); Boss Předák i mobilní režim zůstávají beze změny.
+- **Popisy zbraní, detailní info u munice a tlačítko Seřadit ve skladu (`TraderUI.ts`, `WorkbenchUI.ts`, `InventoryUI.ts`, `GridInventory.ts`)**: u každé zbraně v obchodě, dílně i batohu/skladu se nyní zobrazuje její kompatibilní střelivo; u nábojů jsou popsané penetrace, účinek i kompatibilní zbraně; v hlavičce skladu přibylo tlačítko **↕ Seřadit** pro automatické srovnání předmětů.
+- **Původní obtížnost pro mobilní/dotykové ovládání (`BossAI.ts`, `EnemyAI.ts`)**: při hraní na telefonu (`isTouchMode()`) se automaticky aktivují mírnější profily Scavů, Strážných i Bosse (nižší dmg, kratší dávky, delší pauzy i reakce a méně agresivní přesuny), aby šlo hru pohodlně ovládat dotykem.
+- **Nebezpečnost AI Scavů a Strážných (`BossAI.ts`, `EnemyAI.ts`)**: zvýšena kadence, velikost dávek (`4–5` ran), přesnost i základní poškození (`32` / `35` dmg s municí `Balanced` a občasným `AP` u Strážných); Scavové při přesunu do krytu vracejí krycí palbu a rychleji zahajují boj.
+- **AI stavový automat a Boss Předák (`BossAI.ts`, `EnemyAI.ts`)**: přidány taktiky **`RETREAT`** a **`HEAL`** za krytem při poklesu HP, doplnění zásobníku po přebití, reálný zvuk zbraně podle výbavy AI a agresivnější Předák (`240 HP`, vyšší přesnost i dávky, rádiové varování před útokem, spravedlivá reakční prodleva a vyváženější tabulka kořisti).
+- **Ekonomické vyvážení (`GridInventory.ts`, `ModularData.ts`, `Sites.ts`)**: upraveny ceny léčení, zbrojí Lv 1–3 i průbojné munice oproti zvýšeným odměnám za zakázky a noční bonus (`+4 000 ₽`).
+
+---
+
 ## [0.5.1] - 2026-12-18
 
 ### Opraveno

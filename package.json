@@ -1,7 +1,12 @@
 {
   "name": "eft-ai",
   "version": "1.0.0",
-  "description": "",
+  "description": "Sever 17: Foundry — 3D browser tactical extraction shooter in TypeScript & Three.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SkriptyRobert/tarkov-ai.git"
+  },
+  "homepage": "https://skriptyrobert.github.io/tarkov-ai/",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
@@ -11,9 +16,9 @@
     "qa:foundry": "node foundry/check.mjs",
     "prebuild": "node foundry/prebuild.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["threejs", "typescript", "extraction-shooter", "webgl", "game"],
+  "author": "SkriptyRobert",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@types/three": "^0.170.0",

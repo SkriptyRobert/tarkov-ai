@@ -139,6 +139,7 @@ const dict = {
   lootTitle: { cs: "OBSAH", en: "LOOT" },
   bagTitle: { cs: "BATOH", en: "BACKPACK" },
   stashTitle: { cs: "SKLAD", en: "STASH" },
+  sortStash: { cs: "Seřadit", en: "Sort" },
   setPrimary: { cs: "Nastavit jako hlavní", en: "Set as primary" },
   toBag: { cs: "Přidat do batohu", en: "Move to backpack" },
   toStash: { cs: "Vrátit do skladu", en: "Move to stash" },
@@ -146,7 +147,7 @@ const dict = {
   dropGround: { cs: "Vyhodit na zem", en: "Drop on ground" },
   sellFor: { cs: "Prodat za ₽", en: "Sell for ₽" },
   dayMode: { cs: "☀ Den", en: "☀ Day" },
-  nightMode: { cs: "☾ Noc (+3 000 ₽)", en: "☾ Night (+3,000 ₽)" },
+  nightMode: { cs: "☾ Noc (+4 000 ₽)", en: "☾ Night (+4,000 ₽)" },
   evacNightBonus: {
     cs: "  •  NOČNÍ PŘÍPLATEK +{bonus} ₽",
     en: "  •  NIGHT BONUS +{bonus} ₽",
@@ -225,6 +226,18 @@ const dict = {
   evacDone: {
     cs: "  •  ZAKÁZKA SPLNĚNA +{reward} ₽",
     en: "  •  CONTRACT COMPLETED +{reward} ₽",
+  },
+  evacKillsBonus: {
+    cs: "  •  ELIMINACE ({kills}) +{bonus} ₽",
+    en: "  •  KILLS ({kills}) +{bonus} ₽",
+  },
+  repairArmorBtn: {
+    cs: "Opravit zbroj ({cost} ₽)",
+    en: "Repair armor ({cost} ₽)",
+  },
+  repairDone: {
+    cs: "ZBROJ OPRAVENA  •  −{cost} ₽",
+    en: "ARMOR REPAIRED  •  −{cost} ₽",
   },
   kia: {
     cs: "SMRT  /  VÝBAVA ZTRACENA",

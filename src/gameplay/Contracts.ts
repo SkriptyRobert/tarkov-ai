@@ -8,6 +8,21 @@ export const powered = new Set<number>();
 export const contract = () => save.contract ?? 0;
 export const currentSite = () => sites[contract()];
 
+const raidKills = { scav: 0, guard: 0, boss: 0 };
+export function resetRaidKills() {
+  raidKills.scav = raidKills.guard = raidKills.boss = 0;
+}
+export function recordRaidKill(role: string) {
+  if (role === "Předák") raidKills.boss++;
+  else if (role === "Strážný") raidKills.guard++;
+  else raidKills.scav++;
+}
+export function raidKillBounty() {
+  return (
+    raidKills.scav * 750 + raidKills.guard * 1800 + raidKills.boss * 8500
+  );
+}
+
 export function resetJobs(targets: Target[]) {
   powered.clear();
   for (const a of targets)
@@ -70,11 +85,22 @@ export function claimContract(siteIndex: number): number {
 
 export function collectContract(win: boolean) {
   let msg = "";
-  if (win && save.night) {
-    save.cash += NIGHT_BONUS;
-    msg += tr("evacNightBonus", {
-      bonus: NIGHT_BONUS.toLocaleString("cs"),
-    });
+  if (win) {
+    const kills = raidKills.scav + raidKills.guard + raidKills.boss;
+    const bounty = raidKillBounty();
+    if (bounty > 0) {
+      save.cash += bounty;
+      msg += tr("evacKillsBonus", {
+        kills,
+        bonus: bounty.toLocaleString("cs"),
+      });
+    }
+    if (save.night) {
+      save.cash += NIGHT_BONUS;
+      msg += tr("evacNightBonus", {
+        bonus: NIGHT_BONUS.toLocaleString("cs"),
+      });
+    }
   }
   if (!win || !use("Kurýrní kufr")) return msg;
   save.readyJobs = [...(save.readyJobs ?? []), contract()];
