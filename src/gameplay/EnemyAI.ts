@@ -32,154 +32,76 @@ import { save } from "./GameState";
 import { weight } from "./GridInventory";
 import { bagHeavyKg } from "./HideoutUpgrades";
 import { model } from "../world/AssetManager";
-import { camos } from "../engine/ProceduralTextures";
+import {
+  GEAR_DEFS,
+  type SoldierGear,
+  type WeaponLoadout,
+  attachGearToSoldier,
+  buildWeaponObject,
+} from "./ModularData";
 
-const SOLDIER_TOGGLES = [
-  "head_beanie",
-  "head_cap",
-  "head_helmet_nvg",
-  "head_altyn",
-  "rig_light",
-  "rig_plate",
-  "rig_heavy",
-  "pack_sling",
-  "pack_tac",
-  "pack_tanks",
-  "gear_kneepad_L",
-  "gear_kneepad_R",
-  "gear_holster",
-] as const;
+const SCAV_HELMETS = ["helmet_beanie", "helmet_fast", ""];
+const SCAV_VESTS = ["vest_light", "vest_plate", ""];
+const SCAV_PACKS = ["pack_sling", "pack_assault", ""];
+const CAMO_TINTS = [0xffffff, 0xd8dec8, 0xcad2d9, 0xe0d2bc];
 
-type KitSpec = {
-  head: string;
-  rig: string;
-  pack: string;
-  kneepads: boolean;
-  holster: boolean;
-  topCamo: T.Texture;
-  pantsCamo: T.Texture | null;
-  topColor: number;
-  pantsColor: number;
-  vestColor: number;
-  scale: number;
-};
-
-const SCAV_KITS: Omit<KitSpec, "scale">[] = [
-  {
-    head: "head_beanie",
-    rig: "rig_light",
-    pack: "pack_sling",
-    kneepads: false,
-    holster: true,
-    topCamo: camos.flannel,
-    pantsCamo: null,
-    topColor: 0xd4e2e6,
-    pantsColor: 0x313942,
-    vestColor: 0x3f433d,
-  },
-  {
-    head: "head_cap",
-    rig: "rig_plate",
-    pack: "pack_sling",
-    kneepads: true,
-    holster: false,
-    topCamo: camos.woodland,
-    pantsCamo: camos.woodland,
-    topColor: 0xd2d6c8,
-    pantsColor: 0xc2c7b8,
-    vestColor: 0x5c604c,
-  },
-  {
-    head: "head_beanie",
-    rig: "rig_light",
-    pack: "pack_tac",
-    kneepads: false,
-    holster: true,
-    topCamo: camos.desert,
-    pantsCamo: camos.desert,
-    topColor: 0xd9cfb8,
-    pantsColor: 0xc9beaa,
-    vestColor: 0x736954,
-  },
-  {
-    head: "head_helmet_nvg",
-    rig: "rig_light",
-    pack: "",
-    kneepads: true,
-    holster: true,
-    topCamo: camos.urban,
-    pantsCamo: camos.woodland,
-    topColor: 0xc8cfd6,
-    pantsColor: 0xc2c7b8,
-    vestColor: 0x454a50,
-  },
-];
-
-function applySoldierKit(root: T.Object3D, i: number, squad: number, seed: number) {
-  const kit: KitSpec =
-    i === 0
-      ? {
-          head: "head_altyn",
-          rig: "rig_heavy",
-          pack: "pack_tanks",
-          kneepads: true,
-          holster: true,
-          topCamo: camos.desert,
-          pantsCamo: camos.desert,
-          topColor: 0xbcb09a,
-          pantsColor: 0xa49984,
-          vestColor: 0x54594f,
-          scale: 1.06,
-        }
-      : i < 3
-        ? {
-            head: "head_helmet_nvg",
-            rig: "rig_plate",
-            pack: "pack_tac",
-            kneepads: true,
-            holster: true,
-            topCamo: camos.urban,
-            pantsCamo: camos.urban,
-            topColor: 0xbec7d0,
-            pantsColor: 0xadb6bf,
-            vestColor: 0x4d5349,
-            scale: 1.01,
-          }
-        : {
-            ...SCAV_KITS[(i + squad + seed) % SCAV_KITS.length],
-            scale: 0.985 + (i % 3) * 0.012,
-          };
-  root.scale.setScalar(kit.scale);
-  const keep = new Set([kit.head, kit.rig, kit.pack].filter(Boolean));
-  if (kit.kneepads) keep.add("gear_kneepad_L").add("gear_kneepad_R");
-  if (kit.holster) keep.add("gear_holster");
-  for (const partName of SOLDIER_TOGGLES) {
-    const obj = root.getObjectByName(partName);
-    if (obj) obj.visible = keep.has(partName);
+function rollEnemyLoadout(
+  i: number,
+  squad: number,
+  seed: number,
+): { gear: SoldierGear; wepMods: WeaponLoadout } {
+  if (i === 0) {
+    return {
+      gear: {
+        helmet: "helmet_altyn",
+        vest: "vest_heavy",
+        pack: "pack_raid",
+      },
+      wepMods: {
+        optic: "optic_4x_acog",
+        grip: "grip_vertical",
+        stock: "stock_heavy",
+      },
+    };
   }
+  if (i < 3) {
+    return {
+      gear: {
+        helmet: "helmet_fast",
+        vest: "vest_plate",
+        pack: "pack_assault",
+      },
+      wepMods: {
+        optic: i === 1 ? "rds_holo" : "rds_tube",
+        grip: "grip_angled",
+        stock: "stock_tactical",
+      },
+    };
+  }
+  const v = (i * 3 + squad + seed) >>> 0;
+  return {
+    gear: {
+      helmet: SCAV_HELMETS[v % SCAV_HELMETS.length],
+      vest: SCAV_VESTS[(v >> 1) % SCAV_VESTS.length],
+      pack: SCAV_PACKS[(v + i) % SCAV_PACKS.length],
+    },
+    wepMods:
+      v % 3 === 0
+        ? { optic: "rds_open_reflex", grip: "grip_stubby" }
+        : {},
+  };
+}
+
+function tintUniform(root: T.Object3D, hex: number) {
   root.traverse((o) => {
     if (!(o instanceof T.Mesh)) return;
     const mat = o.material as T.MeshStandardMaterial;
-    const matName = mat.name;
-    if (!/^(uniform|pants|vest)$/.test(matName)) return;
-    if (!o.userData.clonedMat) {
+    if (!/^(Body|Bottom|material_6|Glove)$/.test(mat.name)) return;
+    if (!o.userData.clonedUniform) {
       o.material = mat.clone();
-      o.userData.clonedMat = true;
+      o.userData.clonedUniform = true;
     }
-    const target = o.material as T.MeshStandardMaterial;
-    if (matName === "uniform") {
-      target.map = kit.topCamo;
-      target.color.setHex(kit.topColor);
-      target.roughness = 0.86;
-      target.needsUpdate = true;
-    } else if (matName === "pants") {
-      target.map = kit.pantsCamo;
-      target.color.setHex(kit.pantsColor);
-      target.roughness = 0.88;
-      target.needsUpdate = true;
-    } else if (matName === "vest") {
-      target.color.setHex(kit.vestColor);
-    }
+    (o.material as T.MeshStandardMaterial).color.setHex(hex);
   });
 }
 
@@ -251,12 +173,14 @@ function spawn(role: string) {
     stride: 0,
     lookYaw: 0,
     scanPhase: rand() * 6.28,
+    gear: {} as SoldierGear,
+    gunIdx: 3,
   };
 }
 
 export type Mob = ReturnType<typeof spawn>;
 
-const loadouts = [3, 6, 7, 0, 8, 1, 2, 9, 7, 1];
+const loadouts = [3, 6, 7, 10, 8, 1, 2, 9, 10, 0];
 export const mobs = Array.from({ length: population }, (_, i) =>
   spawn(elite[i] || "Scav"),
 );
@@ -304,14 +228,14 @@ export function resetAI() {
   clearTracers();
   hasPrevPlayer = false;
   const plans = patrolPlan();
-  const raidSeed = Math.floor(rand() * 4);
+  const raidSeed = Math.floor(rand() * 12);
   mobs.forEach((a, i) => {
     const prof = profile(a.role);
     a.route = plans[i];
     a.home.copy(a.route.path[a.route.next - 1]);
     a.g.rotation.y = 0;
-    if (!a.held.children.length) {
-      const avatar = model("modular_soldier");
+    if (!a.body.getObjectByName("tactical_soldier")) {
+      const avatar = model("tactical_soldier");
       a.body.add(avatar);
       a.legs.forEach((pivot, j) => {
         const limb = avatar.getObjectByName(j ? "legR" : "legL")!;
@@ -321,16 +245,28 @@ export function resetAI() {
       });
       a.arms.forEach((pivot, j) => {
         const limb = avatar.getObjectByName(j ? "armR" : "armL")!;
-        pivot.position.set(j ? 0.29 : -0.29, 1.43, -0.07);
+        pivot.position.set(j ? -0.2 : 0.2, 1.44, 0);
         a.body.add(pivot);
         pivot.attach(limb);
       });
-      const prop = model(arsenal[loadouts[i % loadouts.length]].asset);
-      prop.getObjectByName("gloves")?.removeFromParent();
-      prop.getObjectByName("hands")?.removeFromParent();
-      a.held.add(prop);
     }
-    applySoldierKit(a.body, i, plans[i].squad, raidSeed);
+    const { gear, wepMods } = rollEnemyLoadout(i, plans[i].squad, raidSeed);
+    a.gear = gear;
+    a.gunIdx = loadouts[(i + (i >= 3 ? raidSeed : 0)) % loadouts.length];
+    attachGearToSoldier(a.body, gear);
+    tintUniform(
+      a.body,
+      i === 0 ? 0xc2b8a3 : CAMO_TINTS[(i + plans[i].squad + raidSeed) % CAMO_TINTS.length],
+    );
+    a.body.scale.setScalar(i === 0 ? 1.06 : i < 3 ? 1.01 : 0.985 + (i % 3) * 0.012);
+    a.held.clear();
+    const gunAsset = arsenal[a.gunIdx].asset;
+    const prop = buildWeaponObject(
+      gunAsset,
+      a.gunIdx === 0 ? {} : wepMods,
+      a.gunIdx === 0,
+    );
+    a.held.add(prop);
     a.held.position.set(0, 1.145, 0.42);
     a.held.rotation.set(0, -1.24, 0);
     a.arms.forEach((l) => l.rotation.set(0, 0, 0));
@@ -341,7 +277,8 @@ export function resetAI() {
     a.g.position.copy(a.home);
     a.prevPos.copy(a.home);
     a.g.visible = true;
-    a.maxHp = a.hp = i === 0 ? 235 : i < 3 ? 128 : 65;
+    const vestBonus = gear.vest ? (GEAR_DEFS[gear.vest]?.armor ?? 0) * 0.35 : 0;
+    a.maxHp = a.hp = Math.round((i === 0 ? 235 : i < 3 ? 128 : 65) + vestBonus);
     a.state = "PATROL";
     a.tactic = "HOLD";
     a.tacticTimer = 0;
@@ -546,7 +483,10 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
     a.flash.visible = false;
     a.crouch = false;
     const v = a.g.position,
-      i = loadouts[mobs.indexOf(a) % loadouts.length];
+      wep = arsenal[a.gunIdx] ?? arsenal[0];
+    const gearDrops = [a.gear.vest, a.gear.helmet, a.gear.pack]
+      .filter((id): id is string => !!id && !!GEAR_DEFS[id])
+      .map((id) => GEAR_DEFS[id].lootName);
     add(
       a.role === "Scav"
         ? "Prohledat Scava"
@@ -556,9 +496,10 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
       v.x,
       v.y + 0.34,
       v.z,
-      arsenal[i].name,
-      arsenal[i].ammo.at(-1)!,
+      wep.name,
+      ...(wep.ammo.length ? [wep.ammo.at(-1)!] : []),
       "Roubly",
+      ...gearDrops,
       ...(a.role === elite[0]
         ? ["Office key", "GPU", "Bitcoin"]
         : ["Watch", rand() > 0.5 ? "IFAK" : "Frag"]),

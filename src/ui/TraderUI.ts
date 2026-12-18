@@ -6,11 +6,27 @@ import {
   put,
   guns,
 } from "../gameplay/GridInventory";
-import { save, persist, primary } from "../gameplay/GameState";
-import { icon, main } from "./InventoryUI";
+import {
+  save,
+  persist,
+  primary,
+  bagCols,
+  bagRows,
+  getLoadout,
+  setWeaponMod,
+  setEquippedGear,
+  effectiveGear,
+} from "../gameplay/GameState";
+import {
+  WEAPON_MODS,
+  MOD_LIST,
+  GEAR_DEFS,
+  GEAR_LIST,
+} from "../gameplay/ModularData";
+import { icon, itemLabel, main } from "./InventoryUI";
 import { currentLang, tr } from "./I18n";
 
-let tab = 0,
+let tab = 2,
   feedback = "";
 
 const infoCs: Record<string, string> = {
@@ -20,23 +36,17 @@ const infoCs: Record<string, string> = {
   NVG: "Noční vidění • N",
   Frag: "Granát • H",
   AP: "Munice pro celou výpravu",
-  "Armor I": "40 bodů ochrany",
-  "Armor II": "70 bodů ochrany",
-  "Armor III": "100 bodů ochrany",
-  Rys: "Kompaktní samopal · 3 × 1",
-  Struna: "Poloautomatická karabina",
-  Vulkán: "Lehký kulomet · 40 ran",
-  MP5: "Lehký samopal",
-  M870: "Brokovnice",
-  "AK-74M": "Útočná puška",
-  AKM: "Těžká útočná puška",
-  VSS: "Tichá puška",
-  SVD: "Puška s optikou",
-  Optic: "Kolimátor · přesnější míření",
-  Suppressor: "Tlumič · tichá střelba",
-  Foregrip: "Přední rukojeť · −32 % zpětný ráz",
-  Laser: "Laserový modul · −32 % rozptyl od boku",
-  Extended: "Rozšířený zásobník · +6 nábojů",
+  PM: "Taktická pistole (záložní 2)",
+  M4A1: "Modulární karabina AR-15 / M4",
+  AKM: "Těžká útočná puška 7.62",
+  "AK-74M": "Útočná puška 5.45",
+  M870: "Opakovací brokovnice 12g",
+  MP5: "Kompaktní samopal",
+  Rys: "Taktický samopal Vector",
+  Struna: "Bojová puška SCAR-H",
+  Vulkán: "Lehký kulomet M249",
+  VSS: "Tichá puška s tlumičem",
+  SVD: "Odstřelovací puška Marksman",
 };
 
 const infoEn: Record<string, string> = {
@@ -46,68 +56,53 @@ const infoEn: Record<string, string> = {
   NVG: "Night vision • N",
   Frag: "Frag grenade • H",
   AP: "Armor-piercing ammo for whole raid",
-  "Armor I": "40 armor points",
-  "Armor II": "70 armor points",
-  "Armor III": "100 armor points",
-  Rys: "Compact SMG · 3 × 1",
-  Struna: "Semi-auto carbine",
-  Vulkán: "Light machine gun · 40 rds",
-  MP5: "Light SMG",
-  M870: "Shotgun",
-  "AK-74M": "Assault rifle",
-  AKM: "Heavy assault rifle",
-  VSS: "Suppressed rifle",
-  SVD: "Marksman rifle with scope",
-  Optic: "Red-dot reflex · clearer ADS",
-  Suppressor: "Suppressor · silent shots",
-  Foregrip: "Foregrip · -32% recoil kick",
-  Laser: "Laser module · -32% hipfire spread",
-  Extended: "Extended mag · +6 rounds",
+  PM: "Tactical pistol (sidearm 2)",
+  M4A1: "Modular AR-15 / M4 carbine",
+  AKM: "Heavy assault rifle 7.62",
+  "AK-74M": "Assault rifle 5.45",
+  M870: "Pump shotgun 12g",
+  MP5: "Compact SMG",
+  Rys: "Tactical SMG Vector",
+  Struna: "Battle rifle SCAR-H",
+  Vulkán: "Light machine gun M249",
+  VSS: "Integrally suppressed rifle",
+  SVD: "Marksman precision rifle",
 };
-
-const MOD_PRICES: Record<string, number> = {
-  Optic: 2300,
-  Suppressor: 3100,
-  Foregrip: 1850,
-  Laser: 1600,
-  Extended: 1450,
-};
-
-function modKind(n: string) {
-  return Object.keys(MOD_PRICES).find((k) => n.endsWith(" " + k));
-}
 
 export function trader() {
-  const categories =
-    currentLang === "en"
-      ? ["Meds", "Ammo", "Weapons", "Armor", "Mods", "Barter"]
-      : ["Léčení", "Munice", "Zbraně", "Ochrana", "Doplňky", "Směna"];
-  const info = currentLang === "en" ? infoEn : infoCs;
+  const isEn = currentLang === "en";
+  const categories = isEn
+    ? ["Meds", "Ammo", "Weapons", "Gear & Armor", "Mods", "Barter"]
+    : ["Léčení", "Munice", "Zbraně", "Výstroj", "Doplňky", "Směna"];
+  const info = isEn ? infoEn : infoCs;
   const gun = primary();
-  const items =
+  const lo = getLoadout(gun);
+  const gear = effectiveGear();
+
+  const items: string[] =
     [
       ["IFAK", "Tourniquet", "Painkillers"],
       [...ammoTypes, "Frag"],
-      [...guns.slice(6), ...guns.slice(1, 6)],
-      ["Armor I", "Armor II", "Armor III", "NVG"],
-      ["Optic", "Suppressor", "Foregrip", "Laser", "Extended"]
-        .filter(
-          (n) =>
-            !(
-              (gun === "VSS" && n === "Suppressor") ||
-              (gun === "SVD" && n === "Optic") ||
-              (gun === "PM" && n === "Foregrip")
-            ),
-        )
-        .map((n) => gun + " " + n),
+      ["M4A1", "AKM", "AK-74M", "M870", "MP5", "SVD", "VSS", "Struna", "Vulkán", "Rys", "PM"],
+      [...GEAR_LIST.map((g) => g.id), "NVG"],
+      MOD_LIST.filter(
+        (m) =>
+          !(
+            (gun === "VSS" && m.slot === "muzzle") ||
+            (gun === "PM" && m.slot === "stock")
+          ),
+      ).map((m) => gun + " " + m.id),
     ][tab] ?? [];
-  const prices: Record<string, number> = {
-    ...catalog,
-    ...Object.fromEntries(
-      Object.entries(MOD_PRICES).map(([k, v]) => [gun + " " + k, v]),
-    ),
+
+  const getPrice = (n: string) => {
+    if (catalog[n] !== undefined) return catalog[n];
+    if (GEAR_DEFS[n]) return GEAR_DEFS[n].price;
+    const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
+    if (modId) return WEAPON_MODS[modId].price;
+    return 2000;
   };
-  return `<h3>${tr("trader")} <small>${tab === 4 ? tr("forGun") + " " + gun : tr("buyToStash")}</small></h3><nav>${categories.map((s, i) => "<button data-tab=" + i + ' class="' + (tab === i ? "on" : "") + '">' + s + "</button>").join("")}</nav>
+
+  return `<h3>${tr("trader")} <small>${tab === 4 ? tr("forGun") + " " + gun : tab === 3 ? (isEn ? "Helmets, Vests & Packs auto-equip" : "Helmy, vesty a batohy se ihned nasadí") : tr("buyToStash")}</small></h3><nav>${categories.map((s, i) => "<button data-tab=" + i + ' class="' + (tab === i ? "on" : "") + '">' + s + "</button>").join("")}</nav>
 <div class=shop>${
     tab === 5
       ? offers
@@ -137,7 +132,63 @@ export function trader() {
           })
           .join("")
       : ""
-  }${items.map((n) => `<button data-buy="${n}" ${save.mods.includes(n) || save.cash < prices[n] ? "disabled" : ""}>${icon(n)}<div>${label(n)}<small>${info[n] || info[modKind(n) ?? ""] || (tab === 1 ? tr("oneMag") : tr("permMod"))}</small></div><b>${save.mods.includes(n) ? tr("equipped") : "₽ " + prices[n].toLocaleString("cs")}</b></button>`).join("")}
+  }${items
+    .map((n) => {
+      const price = getPrice(n);
+      const gdef = GEAR_DEFS[n];
+      const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
+      const mdef = modId ? WEAPON_MODS[modId] : undefined;
+      const isModOwned = !!(mdef && save.mods.includes(n));
+      const isModEquipped = !!(mdef && lo[mdef.slot] === mdef.id);
+      const isGearOwned = !!(
+        gdef &&
+        ((save.ownedGear ?? []).includes(gdef.id) ||
+          save.bag.some((a) => a.name === gdef.lootName) ||
+          save.stash.some((a) => a.name === gdef.lootName))
+      );
+      const isGearEquipped = !!(gdef && gear[gdef.slot] === gdef.id);
+      const isGunOwned =
+        guns.includes(n) &&
+        (n === "PM" ||
+          save.bag.some((a) => a.name === n) ||
+          save.stash.some((a) => a.name === n));
+      const isGunPrimary = n === gun;
+
+      const sub = mdef
+        ? isEn
+          ? mdef.descEn
+          : mdef.descCs
+        : gdef
+          ? isEn
+            ? gdef.descEn
+            : gdef.descCs
+          : info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"));
+
+      const rightBadge = isModEquipped || isGearEquipped || isGunPrimary
+        ? tr("equipped")
+        : isModOwned || isGearOwned
+          ? isEn
+            ? "EQUIP"
+            : "NASADIT"
+          : isGunOwned
+            ? isEn
+              ? "OWNED · ₽ " + price.toLocaleString("cs")
+              : "VE SKLADU · ₽ " + price.toLocaleString("cs")
+            : price === 0
+              ? isEn
+                ? "OWNED"
+                : "VE VÝBAVĚ"
+              : "₽ " + price.toLocaleString("cs");
+
+      const disabled =
+        isModEquipped ||
+        isGearEquipped ||
+        (n === "PM") ||
+        (!isModOwned && !isGearOwned && save.cash < price);
+
+      return `<button data-buy="${n}" class="${isModEquipped || isGearEquipped || isGunPrimary ? "on" : ""}" ${disabled ? "disabled" : ""}>${icon(n)}<div>${itemLabel(n)}<small>${sub}</small></div><b>${rightBadge}</b></button>`;
+    })
+    .join("")}
 <p>${tab === 5 ? tr("barterHint") : tab === 4 ? tr("modsHint") : tab === 1 ? tr("ammoHint") : tr("buyHint")}</p><p class=feedback>${feedback}</p></div>`;
 }
 
@@ -162,11 +213,66 @@ export function bindShop(refresh: () => void) {
   main.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach(
     (b) =>
       (b.onclick = () => {
-        const n = b.dataset.buy!,
-          mk = modKind(n),
-          price = catalog[n] ?? (mk ? MOD_PRICES[mk] : 3100);
-        if (!catalog[n]) save.mods.push(n);
-        else if (!put(save.stash, 10, n)) {
+        const n = b.dataset.buy!;
+        const gdef = GEAR_DEFS[n];
+        const modId = Object.keys(WEAPON_MODS).find((k) => n.endsWith(" " + k));
+        const mdef = modId ? WEAPON_MODS[modId] : undefined;
+
+        if (mdef) {
+          if (!save.mods.includes(n)) {
+            if (save.cash < mdef.price) return;
+            save.cash -= mdef.price;
+            save.mods.push(n);
+            feedback = "✓ " + itemLabel(n) + " · −" + mdef.price + " ₽";
+          } else {
+            feedback = "✓ " + itemLabel(n);
+          }
+          setWeaponMod(primary(), mdef.slot, mdef.id);
+          persist();
+          refresh();
+          return;
+        }
+
+        if (gdef) {
+          const owned =
+            (save.ownedGear ?? []).includes(gdef.id) ||
+            save.bag.some((a) => a.name === gdef.lootName) ||
+            save.stash.some((a) => a.name === gdef.lootName);
+          if (!owned) {
+            if (save.cash < gdef.price) return;
+            save.cash -= gdef.price;
+            (save.ownedGear ??= []).push(gdef.id);
+            feedback = "✓ " + itemLabel(n) + " · −" + gdef.price + " ₽";
+          } else {
+            feedback = "✓ " + itemLabel(n);
+          }
+          if (gdef.slot === "pack" && gdef.cols && gdef.rows) {
+            const keep: typeof save.bag = [];
+            for (const item of save.bag) {
+              if (!put(keep, gdef.cols, item.name, gdef.rows)) {
+                put(save.stash, 10, item.name, 10);
+              }
+            }
+            save.bag = keep;
+          }
+          setEquippedGear(gdef.slot, gdef.id);
+          persist();
+          refresh();
+          return;
+        }
+
+        const price = catalog[n] ?? 0;
+        if (save.cash < price) return;
+        if (guns.includes(n)) {
+          // Put bought weapon into backpack directly if possible so it equips immediately!
+          if (put(save.bag, bagCols(), n, bagRows())) {
+            save.selected = n;
+          } else if (!put(save.stash, 10, n, 10)) {
+            feedback = tr("stashFull");
+            refresh();
+            return;
+          }
+        } else if (!put(save.stash, 10, n, 10)) {
           feedback = tr("stashFull");
           refresh();
           return;

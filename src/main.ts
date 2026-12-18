@@ -23,7 +23,8 @@ import { audio, ambience, cue, mute } from "./engine/AudioSynth";
 import { animateMap, exits } from "./world/MapBuilder";
 import { indoor } from "./world/CollisionSystem";
 import { targets, Target } from "./world/Interactables";
-import { save, persist, finish, has } from "./gameplay/GameState";
+import { save, persist, finish, has, bagCols, bagRows, effectiveGear } from "./gameplay/GameState";
+import { soldierStats } from "./gameplay/ModularData";
 import { maxHp, stationLevel } from "./gameplay/HideoutUpgrades";
 import { put } from "./gameplay/GridInventory";
 import { resetLoot, loot, searchGrid, syncLoot } from "./gameplay/LootSystem";
@@ -217,14 +218,14 @@ function deploy() {
         if (n instanceof T.Mesh) n.geometry.dispose();
       });
     }
-  if (!has("Tourniquet")) put(save.bag, 6, "Tourniquet");
-  if (stationLevel("medbay") >= 1 && !has("IFAK")) put(save.bag, 6, "IFAK");
-  if (stationLevel("workbench") >= 2 && !has("Frag")) put(save.bag, 6, "Frag");
+  if (!has("Tourniquet")) put(save.bag, bagCols(), "Tourniquet", bagRows());
+  if (stationLevel("medbay") >= 1 && !has("IFAK")) put(save.bag, bagCols(), "IFAK", bagRows());
+  if (stationLevel("workbench") >= 2 && !has("Frag")) put(save.bag, bagCols(), "Frag", bagRows());
   if (
     stationLevel("supply") >= 2 &&
     !save.bag.some((a) => a.name.startsWith("Armor"))
   )
-    put(save.bag, 6, "Armor I");
+    put(save.bag, bagCols(), "Armor I", bagRows());
   Object.assign(player, {
     yaw: 0,
     pitch: 0,
@@ -237,13 +238,7 @@ function deploy() {
   });
   Object.assign(med, {
     hp: maxHp(),
-    armor: has("Armor III")
-      ? 100
-      : has("Armor II")
-        ? 70
-        : has("Armor I")
-          ? 40
-          : 0,
+    armor: soldierStats(effectiveGear()).armor,
     bleed: false,
     pain: false,
     heal: 0,

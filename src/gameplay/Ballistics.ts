@@ -82,7 +82,7 @@ export function fire() {
   shells.push(new V(1.7, 1, -0.2).applyQuaternion(camera.quaternion));
   for (let j = 0; j < (i === 2 ? 9 : 1); j++) {
     let s =
-        (i === 2 ? 0.106 : 0.024 * (1 - gun.ads)) * (gun.laser ? 0.68 : 1),
+        (i === 2 ? 0.106 : 0.024 * (1 - gun.ads)) * gun.hipSpread,
       d = new V((rand() - 0.5) * s, (rand() - 0.5) * s, -1)
         .normalize()
         .applyQuaternion(camera.quaternion),

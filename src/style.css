@@ -48,7 +48,7 @@ header,
 footer,
 section {
   display: flex;
-  width: calc(var(--cell) * 16 + 29vw);
+  width: min(96vw, calc(var(--cell) * 16 + 32vw));
   align-items: center;
   gap: 1vw;
 }
@@ -86,7 +86,7 @@ section {
 }
 article:last-child {
   flex: 1;
-  min-width: 0;
+  min-width: 320px;
 }
 h3 {
   display: flex;
@@ -194,13 +194,45 @@ button:disabled {
   align-items: center;
   width: 100%;
   margin-bottom: 4px;
-  gap: 8px;
-  padding: 0.64vh 0.8vw;
+  gap: 10px;
+  padding: 0.64vh 0.75vw;
   text-align: left;
+}
+.shop button img.thumb {
+  width: 42px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.shop button div {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.shop button small {
+  display: block;
+  margin: 2px 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .shop b {
   margin-left: auto;
+  flex-shrink: 0;
   white-space: nowrap;
+  font-size: 11px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+nav button {
+  padding: 0.7vh 0.65vw;
+  font-size: 11px;
 }
 .shop svg {
   color: #97a59d;
@@ -1272,4 +1304,149 @@ aside .hitmark.kill svg {
 .reqList .miss {
   color: #ffa595;
   border: 1px solid #b5544988;
+}
+.wbLayout {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 18px;
+  width: calc(var(--cell) * 16 + 29vw);
+  max-width: 96vw;
+  height: calc(var(--cell) * 10.6);
+  align-items: stretch;
+}
+.wbLeft,
+.wbRight {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #0d1619cc;
+  border: 1px solid #72807d55;
+  padding: 12px;
+}
+.wbRight {
+  overflow: auto;
+  scrollbar-color: #66736e transparent;
+}
+.wbToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.wbGuns,
+.wbViewModes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wbToolbar button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.wbViewport {
+  position: relative;
+  flex: 1;
+  min-height: 220px;
+  background:
+    radial-gradient(ellipse at 50% 42%, #29383c 0%, #10181b 78%);
+  border: 1px solid #72807d44;
+  cursor: grab;
+  overflow: hidden;
+}
+.wbViewport:active {
+  cursor: grabbing;
+}
+.wbViewport canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wbHint {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.wbStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+.wbStats > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px monospace;
+}
+.wbStats span {
+  min-width: 112px;
+  color: #b7c6c2;
+}
+.wbStats meter {
+  flex: 1;
+  height: 8px;
+}
+.wbFeedback {
+  color: #ff9878;
+  min-height: 16px;
+  margin: 4px 0 0;
+}
+.wbGroup {
+  margin-bottom: 10px;
+}
+.wbGroup h4 {
+  margin: 0 0 6px;
+  font: bold 11px monospace;
+  letter-spacing: 0.08em;
+  color: #a9be93;
+  text-transform: uppercase;
+}
+.wbBtns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 5px;
+}
+.wbItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  text-align: left;
+  font-size: 11px;
+}
+.wbItem img.thumb {
+  width: 36px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.wbItem div {
+  min-width: 0;
+}
+.wbItem b {
+  display: block;
+  font-size: 11px;
+  color: #e6eadf;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wbItem small {
+  display: block;
+  margin: 0;
+  font-size: 10px;
+}
+.wbItem.owned:not(.on) {
+  border-color: #6a8a78;
+}
+.wbItem.on b {
+  color: #ffc058;
+}
+header button {
+  padding: 0.85vh 0.9vw;
+  font-size: 12px;
 }
