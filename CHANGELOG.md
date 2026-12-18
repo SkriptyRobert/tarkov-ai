@@ -7,6 +7,14 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Opraveno
+- **Optika 2× Prism (`optic_2x_prism.glb`, `AssetManager.ts`, `WeaponSystem.ts`)**: odstraněno Z-fighting problikávání uvnitř tubusu, zvětšen průměr průhledu, opravena poloha oka (eye relief) i matný černý vnitřek bez vlnité kovové textury a sjednoceno čisté antireflexní sklo objektivu bez čelního zásahu montáže.
+- **Plovoucí artefakt na `VSS` (`night.glb`)**: odstraněny zbloudilé oddělené plošky nad závěrem a zadní hledí je usazeno přímo na pouzdro závěru.
+- **Optiky `4× ACOG` a `1–6× LPVO`**: sjednocená geometrie bez překrývajících se stěn v dutině a matný černý vnitřek.
+
+### Vylepšeno
+- **Přepracované 3D modely a ikony pro granát, IFAK a škrtidlo**: nové detailní modely a vyrenderované inventářové ikony pro **tříštivý granát (`frag_grenade.glb`)**, taktické pouzdro **IFAK (`ifak_medkit.glb`)** se zipem, MOLLE vazbou a 3D křížem a bojové škrtidlo **CAT Gen7 (`tourniquet.glb`)** s kovovým vratidlem a červeným páskem TIME.
+
 ---
 
 ## [0.5.0] - 2026-12-18
