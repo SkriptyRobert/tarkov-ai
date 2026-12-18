@@ -270,6 +270,8 @@ export function workbenchHtml(activeGunName?: string) {
   const armorPct = Math.round((sStats.armor / 175) * 100);
   const capPct = Math.round(((sStats.cols * sStats.rows) / 48) * 100);
 
+  const gunDef = arsenal.find((a) => a.name === gName);
+  const gunAmmoHint = gunDef?.ammo.join(" / ") ?? "";
   return `<div class="wbLayout">
     <div class="wbLeft">
       <div class="wbToolbar">
@@ -292,10 +294,10 @@ export function workbenchHtml(activeGunName?: string) {
         <div><span>${isEn ? "Total Armor" : "Ochrana celkem"}</span><meter max="100" value="${armorPct}"></meter><b>${sStats.armor}</b></div>
         <div><span>${isEn ? "Backpack Grid" : "Kapacita batohu"}</span><meter max="100" value="${capPct}"></meter><b>${sStats.cols} × ${sStats.rows}</b></div>
       </div>
-      <p class="wbFeedback" id="wbFeedback">${isEn ? "Locked parts · buy at Trader or extract from a raid" : "Zamčené díly koupíš u obchodníka nebo přineseš z raidu."}</p>
+      <p class="wbFeedback" id="wbFeedback">${gunAmmoHint ? (isEn ? `Ammo: ${gunAmmoHint}` : `Střelivo: ${gunAmmoHint}`) + " · " : ""}${isEn ? "Locked parts · buy at Trader or extract from a raid" : "Zamčené díly koupíš u obchodníka nebo přineseš z raidu."}</p>
     </div>
     <div class="wbRight">
-      <h3>${isEn ? `WEAPON MODS · ${gName}` : `ÚPRAVA ZBRANĚ · ${gName}`}</h3>
+      <h3>${isEn ? `WEAPON MODS · ${gName}` : `ÚPRAVA ZBRANĚ · ${gName}`}${gunAmmoHint ? ` <small>${gunAmmoHint}</small>` : ""}</h3>
       ${modSlotHtml(
         isEn ? "Red-Dot & Optics" : "Kolimátory a Optiky",
         "optic",

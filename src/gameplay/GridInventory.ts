@@ -90,6 +90,51 @@ export function put(g: Item[], cols: number, name: string, rows = cols) {
       }
   return false;
 }
+function itemRank(name: string): number {
+  if (guns.includes(name)) return 0;
+  if (
+    name.startsWith("Armor") ||
+    name.startsWith("Helmet") ||
+    name.startsWith("Pack") ||
+    name === "NVG"
+  )
+    return 1;
+  if (["IFAK", "Tourniquet", "Painkillers", "Frag"].includes(name)) return 2;
+  if (AMMO_SPECS[name] || name === "AP") return 3;
+  return 4;
+}
+export function sortGrid(g: Item[], cols: number, rows = cols): boolean {
+  if (g.length < 2) return false;
+  const pack = (ordered: Item[]) => {
+    const out: Item[] = [];
+    for (const item of ordered) {
+      if (!put(out, cols, item.name, rows)) return null;
+    }
+    return out;
+  };
+  const byCat = [...g].sort((a, b) => {
+    const ra = itemRank(a.name);
+    const rb = itemRank(b.name);
+    if (ra !== rb) return ra - rb;
+    const [wa, ha] = size(a);
+    const [wb, hb] = size(b);
+    const diffArea = wb * hb - wa * ha;
+    if (diffArea !== 0) return diffArea;
+    return (
+      (catalog[b.name] ?? 0) - (catalog[a.name] ?? 0) ||
+      a.name.localeCompare(b.name)
+    );
+  });
+  const byArea = [...g].sort((a, b) => {
+    const [wa, ha] = size(a);
+    const [wb, hb] = size(b);
+    return wb * hb - wa * ha || Math.max(wb, hb) - Math.max(wa, ha);
+  });
+  const packed = pack(byCat) ?? pack(byArea);
+  if (!packed) return false;
+  g.splice(0, g.length, ...packed);
+  return true;
+}
 export function weight(g: Item[]) {
   return g.reduce(
     (s, a) =>

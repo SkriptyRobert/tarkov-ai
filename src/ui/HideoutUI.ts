@@ -5,7 +5,7 @@ import {
   claimContract,
 } from "../gameplay/Contracts";
 import { sites } from "../world/Sites";
-import { label, ammoTypes } from "../gameplay/GridInventory";
+import { label, ammoTypes, sortGrid } from "../gameplay/GridInventory";
 import { main, grid, bindGrid, icon, hud } from "./InventoryUI";
 import {
   save,
@@ -300,6 +300,14 @@ ${repairCost > 0 ? `<button id=repairArmor class="${save.cash >= repairCost ? "r
       }
       bindShop(show);
       bindGrid(false, show);
+      const sortBtn = document.getElementById("sortStash");
+      if (sortBtn)
+        sortBtn.onclick = () => {
+          if (sortGrid(save.stash, 10, 10)) {
+            persist();
+            show();
+          }
+        };
     }
   }
   show();
