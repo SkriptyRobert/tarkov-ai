@@ -6,10 +6,10 @@ import type { WeaponLoadout } from "./ModularData";
 // Centres of the rear grips in the exported receiver coordinate systems (metres).
 const grips: Record<string, [number, number]> = {
   pm_makarov: [-0.046, 0.044],
-  m4a1: [-0.153, 0.047],
+  m4a1: [-0.147, 0.048],
   akm: [-0.164, 0.098],
   ak74m: [-0.153, 0.077],
-  mp5: [-0.203, 0.164],
+  mp5: [-0.112, 0.062],
   m870: [-0.208, 0.091],
   night: [-0.148, 0.067],
   long: [-0.187, 0.076],

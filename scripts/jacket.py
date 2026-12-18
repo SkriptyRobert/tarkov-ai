@@ -23,6 +23,9 @@ for side in ('armL','armR'):
     # Tuck the lower edge deep into the shirt, keeping the original UV seam.
     for v in bm.verts:
         w=max(0,min(1,(1.405-v.co.z)/.17))
+        # Fit inside the animated deltoid, leaving the original seam in place.
+        edge=max(0,abs(v.co.x)-.178)
+        v.co.x-=edge*.69*(1 if v.co.x>0 else -1)
         v.co.x*=1-.6*w*w
         v.co.y*=1-.45*w*w
     bm.to_mesh(cap.data)

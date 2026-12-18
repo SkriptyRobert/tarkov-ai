@@ -3,31 +3,54 @@ import * as T from "three";
 // Baked gun UVs include collapsed islands and the arm meshes have only vertex
 // colour. Project per triangle once on import to keep texel density in metres.
 export function projectSurface(mesh: T.Mesh, repeat: number) {
-  const geo = mesh.geometry.index
-    ? mesh.geometry.toNonIndexed()
-    : mesh.geometry;
-  const pos = geo.attributes.position;
-  const uv = new T.BufferAttribute(new Float32Array(pos.count * 2), 2);
+  const source = mesh.geometry;
+  if (!source.attributes.normal) source.computeVertexNormals();
+  const dye = source.attributes.color,
+    rgb: number[] = [];
+  const p = source.attributes.position;
+  const n = source.attributes.normal;
+  const indices = source.index;
+  // Split only at projection seams, keeping vertices shared on flat faces.
+  const table = new Int32Array(p.count * 3).fill(-1);
+  const position: number[] = [],
+    normal: number[] = [],
+    uv: number[] = [],
+    order: number[] = [];
   const a = new T.Vector3(),
     b = new T.Vector3(),
     c = new T.Vector3();
-  for (let i = 0; i < pos.count; i += 3) {
-    a.fromBufferAttribute(pos, i);
-    b.fromBufferAttribute(pos, i + 1).sub(a);
-    c.fromBufferAttribute(pos, i + 2).sub(a);
+  const count = indices?.count ?? p.count;
+  for (let i = 0; i < count; i += 3) {
+    a.fromBufferAttribute(p, indices?.getX(i) ?? i);
+    b.fromBufferAttribute(p, indices?.getX(i + 1) ?? i + 1).sub(a);
+    c.fromBufferAttribute(p, indices?.getX(i + 2) ?? i + 2).sub(a);
     b.cross(c);
     const x = Math.abs(b.x),
       y = Math.abs(b.y),
       z = Math.abs(b.z);
     const axis = x > y && x > z ? 0 : y > z ? 1 : 2;
-    for (let k = i; k < i + 3; k++)
-      uv.setXY(
-        k,
-        pos.getComponent(k, axis === 0 ? 2 : 0) * repeat,
-        pos.getComponent(k, axis === 1 ? 2 : 1) * repeat,
-      );
+    for (let k = i; k < i + 3; k++) {
+      const v = indices?.getX(k) ?? k;
+      const slot = v * 3 + axis;
+      if (table[slot] < 0) {
+        table[slot] = position.length / 3;
+        position.push(p.getX(v), p.getY(v), p.getZ(v));
+        if (dye) rgb.push(dye.getX(v), dye.getY(v), dye.getZ(v));
+        normal.push(n.getX(v), n.getY(v), n.getZ(v));
+        uv.push(
+          p.getComponent(v, axis === 0 ? 2 : 0) * repeat,
+          p.getComponent(v, axis === 1 ? 2 : 1) * repeat,
+        );
+      }
+      order.push(table[slot]);
+    }
   }
-  geo.setAttribute("uv", uv);
+  const geo = new T.BufferGeometry();
+  geo.setIndex(order);
+  geo.setAttribute("position", new T.Float32BufferAttribute(position, 3));
+  geo.setAttribute("normal", new T.Float32BufferAttribute(normal, 3));
+  geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  if (dye) geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
   mesh.geometry = geo;
 }
 
@@ -59,14 +82,14 @@ const markings: Record<string, [string, number, number, number]> = {
   pm_makarov: ["PM · S17", 37, 107, 55],
   ak74m: ["AK-74M", -82, 151, 80],
   akm: ["AKM", -77, 181, 74],
-  mp5: ["MP5", -79, 324, 74],
-  m4a1: ["M4A1", -80, 126, 54],
+  mp5: ["MP5", -77, 132, 51],
+  m4a1: ["M4A1", -64, 127, 42],
   m870: ["M870", -78, 121, 73],
   night: ["VSS", -79, 119, 69],
   long: ["SVD", -87, 124, 80],
   rys: ["RYS", -69, 124, 58],
   struna: ["STRUNA", -103, 161, 67],
-  vulkan: ["VULKÁN", -91, 168, 80],
+  vulkan: ["VULKÁN", -63, 168, 69],
   rds_open_reflex: ["S17 · R1", -3, 6, 27],
   rds_holo: ["EXPS", -3, 6, 29],
   rds_tube: ["T2 · 1×", -1, 5, 31],

@@ -137,10 +137,19 @@ export function equip(first = true, reset = false) {
             : 0.042) * opticScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
-    adsZ = Math.min(0.025, -0.34 - wp.z);
+    // Set eye relief from the actual mounted optic, independently of grip length.
+    const relief =
+      opticDef.id === "rds_tube"
+        ? 0.136
+        : opticDef.id === "rds_holo"
+          ? 0.118
+          : 0.107;
+    adsZ = opticDef.magnified
+      ? Math.min(0.025, -0.34 - wp.z)
+      : -wp.z - relief * opticScale;
     if (!opticDef.magnified) {
       adsDot = pane(model, wp.y + lensH, wp.z + 0.005, 0.011 * opticScale);
-      adsDot.scale.setScalar(0.0016 * opticScale);
+      adsDot.scale.setScalar(0.00135 * opticScale);
       adsDot.visible = false;
     }
   } else {
@@ -232,6 +241,9 @@ export function weapon(dt: number, shoot: () => void) {
     f * (-0.09 + a.lean * 0.18),
   );
   flash.intensity = g.quiet ? 0 : Math.max(0, g.kick - 0.52) * 6;
-  camera.fov = 71 - g.ads * (71 - g.fov);
-  camera.updateProjectionMatrix();
+  const fov = 71 - g.ads * (71 - g.fov);
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
 }

@@ -165,29 +165,36 @@ export async function loadAssets() {
               const wood =
                 /wood|walnut/i.test(mat.name) ||
                 (name === "akm" && mat.name === "Material.028") ||
+                (name === "night" &&
+                  stock &&
+                  mat.name.startsWith("material_2")) ||
                 (name === "long" && /material_[45]/.test(mat.name));
               const polymer =
                 !wood &&
-                (/polymer|rubber/i.test(mat.name) ||
+                (/polymer|rubber|field_green/i.test(mat.name) ||
                   (stock && !/steel|gunmetal/.test(mat.name)) ||
-                  (name === "mp5" && mat.name.startsWith("material_7")) ||
-                  (name === "struna" && mat.name.startsWith("material_4")) ||
-                  (name === "m4a1" && mat.name.startsWith("material_4")));
+                  (name === "struna" && mat.name.startsWith("material_4")));
               const steel = /steel|rail|h-190/.test(mat.name);
               const tint = wood
-                ? 0x915b37
+                ? 0x644331
                 : polymer
                   ? name === "vulkan"
-                    ? 0x45473c
-                    : 0x34383a
+                    ? 0x393a32
+                    : 0x30302d
                   : mat.name === "oxide"
-                    ? 0x343c42
+                    ? 0x414341
                     : steel
-                      ? 0x626c74
+                      ? 0x626361
                       : /material_4|gunmetal/.test(mat.name)
-                        ? 0x454e56
-                        : 0x505961;
-              mat.color.setHex(tint);
+                        ? 0x414343
+                        : 0x464745;
+              mat.color.setHex(
+                mat.name === "field_green"
+                  ? 0x50503b
+                  : mat.name === "rubber"
+                    ? 0x21211e
+                    : tint,
+              );
               mat.roughness = wood
                 ? 0.75
                 : polymer
@@ -196,11 +203,11 @@ export async function loadAssets() {
                     ? 0.54
                     : 0.68;
               mat.metalness = wood || polymer ? 0.025 : steel ? 0.58 : 0.42;
-              projectSurface(o, wood ? 2.45 : polymer ? 6 : 3.5);
+              projectSurface(o, wood ? 3.5 : polymer ? 9 : 4.5);
               mat.map = wood ? walnut : polymer ? moulded : finish;
               if (!wood && !polymer) mat.roughnessMap = satin;
               mat.envMapIntensity = wood || polymer ? 0.25 : 0.54;
-              const printFace = name === "m4a1" ? "top_rail" : "receiver";
+              const printFace = "receiver";
               if (
                 folder === "attachments" ||
                 o.parent?.name === printFace ||
