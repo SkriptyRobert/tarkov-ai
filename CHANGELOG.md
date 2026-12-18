@@ -7,6 +7,10 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+---
+
+## [0.5.1] - 2026-12-18
+
 ### Opraveno
 - **Sklíčko u `2× Prism` a výzbroj bosse Předáka (`WeaponSystem.ts`, `EnemyAI.ts`, `Patrols.ts`)**: průměr průhledového sklíčka u `2× Prism` zvětšen tak, aby přiléhalo až k černému okraji tubusu bez vnitřní kruhové hrany; opraven index výzbroje bosse **Předáka** (`Vulkán` + `Armor III` + `Helma Altyn`).
 - **Optika `2× Prism` (`optic_2x_prism.glb`, `AssetManager.ts`, `WeaponSystem.ts`)**: odstraněno Z-fighting problikávání uvnitř tubusu, zvětšen průměr průhledu, opravena poloha oka (eye relief) i matný černý vnitřek bez vlnité kovové textury a sjednoceno čisté antireflexní sklo objektivu bez čelního zásahu montáže.
