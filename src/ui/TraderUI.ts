@@ -99,7 +99,7 @@ export function trader() {
         "PM",
       ],
       [...GEAR_LIST.map((g) => g.id), "NVG"],
-      MOD_LIST.filter((m) => compatibleMod(gun, m.slot)).map(
+      MOD_LIST.filter((m) => compatibleMod(gun, m.slot, m.id)).map(
         (m) => gun + " " + m.id,
       ),
     ][tab] ?? [];

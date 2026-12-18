@@ -5,7 +5,7 @@ import type { WeaponLoadout } from "./ModularData";
 
 // Centres of the rear grips in the exported receiver coordinate systems (metres).
 const grips: Record<string, [number, number]> = {
-  pm_makarov: [-0.071, 0.058],
+  pm_makarov: [-0.046, 0.044],
   m4a1: [-0.153, 0.047],
   akm: [-0.164, 0.098],
   ak74m: [-0.153, 0.077],
@@ -29,7 +29,7 @@ function span(part: T.Group, a: T.Vector3, b: T.Vector3, length: number) {
 
 export function armRig() {
   const root = new T.Group();
-  const glove = model("field_glove"),
+  const glove = new T.Group(),
     upper = model("field_upper"),
     sleeve = model("field_sleeve");
   root.add(upper, sleeve, glove);
@@ -66,10 +66,16 @@ export function holdWeapon(
   carrier.add(art);
   for (let i = 0; i < 2; i++) {
     const arm = arms[i];
-    arm.glove.scale.z = i ? 1 : -1;
+    const shape = pistol && !i ? "field_support" : "field_glove";
+    if (arm.glove.name !== shape) {
+      arm.glove.clear().add(model(shape));
+      arm.glove.name = shape;
+    }
+    const hand = pistol ? (i ? 0.84 : 0.87) : 1;
+    arm.glove.scale.set(hand, hand, i ? hand : -hand);
     arm.target.set(0, 0, 0);
     if (!i) {
-      if (pistol) arm.target.set(0.019, -0.012, -0.019);
+      if (pistol) arm.target.set(0.021, -0.012, -0.025);
       else arm.target.set(front.x - x, front.y - y - depth, 0);
     }
     arm.rotation.setFromAxisAngle(
@@ -78,7 +84,11 @@ export function holdWeapon(
         ? Math.PI / 2
         : !i && mods.grip === "grip_angled"
           ? 0.75
-          : -0.18,
+          : pistol
+            ? i
+              ? -0.23
+              : 0.12
+            : -0.18,
     );
     arm.shoulder.set(i ? -0.211 : 0.211, 1.465, -0.021);
     arm.upper.visible = !fps;
@@ -87,7 +97,11 @@ export function holdWeapon(
       arm.glove.position.copy(arm.target);
       arm.glove.quaternion.copy(arm.rotation);
       wristPoint(arm, i);
-      arm.elbow.set(i ? -0.28 : -0.065, -0.19, i ? 0.18 : -0.24);
+      arm.elbow.set(
+        i ? -0.28 : pistol ? -0.26 : -0.065,
+        -0.19,
+        i ? 0.18 : -0.24,
+      );
       span(arm.sleeve, arm.elbow, arm.wrist, 0.29);
     }
   }
@@ -95,7 +109,12 @@ export function holdWeapon(
 
 function wristPoint(a: Arm, i: number) {
   a.wrist
-    .set(-0.054, -0.026, i ? 0.026 : -0.026)
+    .set(
+      a.glove.scale.x < 1 ? -0.046 : -0.054,
+      a.glove.scale.x < 1 ? -0.016 : -0.026,
+      i ? 0.026 : -0.026,
+    )
+    .multiplyScalar(a.glove.scale.x)
     .applyQuaternion(a.glove.quaternion)
     .add(a.glove.position);
 }
@@ -246,6 +265,16 @@ export function stepLeg(
     0.12,
     0.825 + body.position.y / scale - foot.lift - rise,
   );
+  solveLeg(foot, lateral, forward, down, pitch);
+}
+
+export function solveLeg(
+  foot: ReturnType<typeof legRig>,
+  lateral: number,
+  forward: number,
+  down: number,
+  pitch: number,
+) {
   const vertical = Math.hypot(down, lateral);
   const d = T.MathUtils.clamp(Math.hypot(vertical, forward), 0.1, 0.82499);
   const a = 0.46,

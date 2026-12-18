@@ -7,6 +7,14 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Opraveno
+- Batohy Sling, Assault a Raid mají nové zádové panely a velikosti podle postavy. Uchycení zohledňuje vestu. Odstraněny volné smyčky mezi batohem a zády.
+- PM používá nízký kompaktní kolimátor. Nekompatibilní optika ze staré sestavy se vrátí do skladu nebo rezervy. Stejná omezení platí v obchodě, dílně a raidu.
+
+### Vylepšeno
+- Nový model PM, tři průhledové kolimátory, skla zvětšovacích optik, typová označení a upravený úchop z první osoby.
+- V obou náhledech postavy v dílně se používá stejná kostra, úchop a sestava jako v raidu. Přidán přenos váhy a dýchání s podporou nastavení omezeného pohybu.
+
 ### Vylepšeno
 - Nová lehká polní přilba místo kulichu, přepracovaná těžká přilba s hledím a tři texturované vesty podle rozměrů trupu. Ikony pocházejí ze stejných modelů. Původní uložené vybavení zůstává kompatibilní.
 - Vojáci při chůzi střídají opěrnou a švihovou nohu. Poloha bot vychází ze skutečného posunu a výšky terénu, kotníky se ohýbají nezávisle na kolenou. Rychlost hlídek je 1,24–1,56 m/s.

@@ -53,7 +53,7 @@ export function equipmentHtml() {
     (id) =>
       !installed.includes(id) &&
       (GEAR_DEFS[id] ||
-        (WEAPON_MODS[id] && compatibleMod(name, WEAPON_MODS[id].slot))),
+        (WEAPON_MODS[id] && compatibleMod(name, WEAPON_MODS[id].slot, id))),
   );
   function row(id: string, mounted: boolean) {
     return `<div class="fieldRow" data-part="${id}">${icon(id)}<span>${itemLabel(id)}</span>

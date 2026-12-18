@@ -15,6 +15,7 @@ import {
 } from "./GameState";
 import {
   WEAPON_MODS,
+  attachmentScale,
   buildWeaponObject,
   weaponStats,
   soldierStats,
@@ -100,8 +101,7 @@ export function equip(first = true, reset = false) {
   model.add(flash);
   adsDot = null;
 
-  // Scale slightly so 1P viewmodel proportions feel crisp across pistols & rifles
-  const viewScale = i === 0 ? 1.32 : 1.12;
+  const viewScale = i === 0 ? 1 : 1.12;
   const art = buildWeaponObject(arsenal[i].asset, lo);
 
   const carrier = new T.Group();
@@ -115,7 +115,7 @@ export function equip(first = true, reset = false) {
   );
   carrier.rotation.y = Math.PI / 2;
   carrier.scale.setScalar(viewScale);
-  carrier.position.z = i === 0 ? -0.41 : -0.385;
+  carrier.position.z = i === 0 ? -0.46 : -0.385;
   model.add(carrier);
   model.updateMatrixWorld(true);
 
@@ -126,6 +126,7 @@ export function equip(first = true, reset = false) {
     const wp = new T.Vector3();
     opticSock.getWorldPosition(wp);
     model.worldToLocal(wp);
+    const opticScale = attachmentScale(arsenal[i].asset, "optic") * viewScale;
     const lensH =
       (opticDef.id === "rds_open_reflex"
         ? 0.025
@@ -133,12 +134,13 @@ export function equip(first = true, reset = false) {
           ? 0.031
           : opticDef.magnified
             ? 0.042
-            : 0.039) * viewScale;
+            : 0.039) * opticScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
     adsZ = Math.min(0.025, -0.34 - wp.z);
     if (!opticDef.magnified) {
-      adsDot = pane(model, wp.y + lensH, wp.z + 0.005, 0.024);
+      adsDot = pane(model, wp.y + lensH, wp.z + 0.005, 0.011 * opticScale);
+      adsDot.scale.setScalar(0.0016 * opticScale);
       adsDot.visible = false;
     }
   } else {
@@ -212,8 +214,8 @@ export function weapon(dt: number, shoot: () => void) {
   g.sway *= 0.86;
 
   // Interpolate smoothly between relaxed hip/ready pose and dead-center ADS optic/iron sight
-  const hipX = 0.165 + b * 0.013 + g.sway;
-  const hipY = -0.202 + Math.cos(a.bob * 2) * 0.008;
+  const hipX = (g.id === 0 ? 0.14 : 0.165) + b * 0.013 + g.sway;
+  const hipY = (g.id === 0 ? -0.159 : -0.202) + Math.cos(a.bob * 2) * 0.008;
   const hipZ = g.id === 0 ? 0.01 : -0.093;
 
   model.position.set(
@@ -223,7 +225,7 @@ export function weapon(dt: number, shoot: () => void) {
   );
   model.rotation.set(
     g.kick * 0.075 - (g.reload ? Math.sin(g.reload * 1.9) : med.heal ? 0.9 : 0),
-    f * 0.06,
+    f * (g.id === 0 ? 0.1 : 0.06),
     f * (-0.09 + a.lean * 0.18),
   );
   flash.intensity = g.quiet ? 0 : Math.max(0, g.kick - 0.52) * 6;

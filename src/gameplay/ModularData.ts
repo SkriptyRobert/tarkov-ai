@@ -398,6 +398,13 @@ export function soldierStats(gear: SoldierGear = {}) {
   return { armor, ergo, cols, rows, helmet, vest, pack };
 }
 
+export function attachmentScale(asset: string, slot: WeaponModSlot) {
+  if (asset === "pm_makarov")
+    return slot === "optic" ? 0.73 : slot === "muzzle" ? 0.68 : 1;
+  if ((asset === "mp5" || asset === "rys") && slot === "optic") return 0.88;
+  return 1;
+}
+
 /**
  * Build a socket-assembled weapon Object3D (`+X` muzzle, `+Y` up) with all selected mods snapped to `mount_*` sockets.
  */
@@ -425,6 +432,7 @@ export function buildWeaponObject(
     const sock = gun.getObjectByName(slotToSocket[slot]);
     if (!sock) continue;
     const att = prefab(modId);
+    att.scale.setScalar(attachmentScale(asset, slot));
     sock.add(att);
   }
   gun.updateMatrixWorld(true);
@@ -484,8 +492,8 @@ export function attachGearToSoldier(root: T.Object3D, gear: SoldierGear = {}) {
     if (!gearId) continue;
     const item = prefab(gearId);
     if (slot === "pack") {
-      item.scale.set(0.93, 0.92, 0.78);
-      item.position.z = gearId === "pack_sling" ? -0.012 : -0.076;
+      // Shared back-pad plane at z=0. The socket sits 15 cm behind the spine.
+      item.position.set(0, 0.01, gear.vest ? -0.041 : -0.016);
     } else if (gearId === "helmet_fast") {
       item.scale.setScalar(0.91);
       item.position.y = 0.008;
