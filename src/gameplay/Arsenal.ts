@@ -108,6 +108,18 @@ export const arsenal = [
     auto: true,
     ammo: ["5.45×39 BP", "5.45×39 PS"],
   },
+  {
+    name: "AKM",
+    asset: "akm",
+    length: 0.9,
+    price: 16200,
+    cap: 30,
+    cycle: 0.122,
+    power: 52,
+    tone: 138,
+    auto: true,
+    ammo: ["5.45×39 BP", "5.45×39 PS"],
+  },
 ];
 export const gunModels = Object.fromEntries(
   arsenal.map((a) => [a.asset, a.length]),
