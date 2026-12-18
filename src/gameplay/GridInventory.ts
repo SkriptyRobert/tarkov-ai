@@ -115,6 +115,7 @@ export function label(n: string) {
       enMap[n] ||
       n
         .replace("Extended", "Extended Mag")
+        .replace("Laser", "Laser Sight")
     );
   }
   const localized: Record<string, string> = {
@@ -134,6 +135,8 @@ export function label(n: string) {
       .replace("Armor", "Vesta")
       .replace("Optic", "Kolimátor")
       .replace("Suppressor", "Tlumič")
+      .replace("Foregrip", "Přední rukojeť")
+      .replace("Laser", "Laser")
       .replace("Extended", "Větší zásobník")
   );
 }

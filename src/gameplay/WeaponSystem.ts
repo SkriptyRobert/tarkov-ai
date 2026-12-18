@@ -26,6 +26,8 @@ export const gun = {
   delay: 0,
   optic: false,
   quiet: false,
+  grip: false,
+  laser: false,
   sway: 0,
 };
 const model = new T.Group(),
@@ -58,6 +60,8 @@ export function equip(first = true, reset = false) {
     mod = (s: string) => save.mods.includes(name + " " + s);
   g.optic = mod("Optic") || i === 5;
   g.quiet = i === 4 || mod("Suppressor");
+  g.grip = mod("Foregrip");
+  g.laser = mod("Laser");
   g.cap = arsenal[i].cap + (mod("Extended") ? 6 : 0);
   const [rounds, reserve, ap] = slots.get(i) || [
     g.cap,
@@ -88,6 +92,27 @@ export function equip(first = true, reset = false) {
     if (round) a.rotation.x = Math.PI / 2;
     model.add(a);
     return a;
+  }
+  function mountAtt(
+    asset: string,
+    x: number,
+    y: number,
+    z: number,
+    align: "center" | "top" | "bottom" = "center",
+    scale = 1,
+  ) {
+    const holder = new T.Group();
+    const att = prefab(asset);
+    att.rotation.y = Math.PI / 2;
+    att.scale.setScalar(scale);
+    const b = new T.Box3().setFromObject(att, true);
+    const h = b.max.y - b.min.y;
+    att.position.y -=
+      align === "top" ? b.max.y : align === "center" ? b.min.y + h * 0.5 : b.min.y;
+    holder.position.set(x, y, z);
+    holder.add(att);
+    model.add(holder);
+    return holder;
   }
   const len = arsenal[i].length,
     base = i ? -0.25 : -0.46,
@@ -121,16 +146,22 @@ export function equip(first = true, reset = false) {
     for (const side of [-1, 1])
       part(side * 0.03, y + 0.006, -0.326, 0.009, 0.021, 0.118, black);
     if (g.quiet && i !== 4)
-      part(
-        0,
-        -0.12,
-        -arsenal[i].length - 0.135,
-        0.078,
-        0.078,
-        0.19,
-        black,
-        true,
+      mountAtt("att_suppressor", 0, -0.12, -arsenal[i].length - 0.09, "center");
+    if (g.grip) {
+      const gz = i === 6 ? -0.36 : -Math.min(0.6, arsenal[i].length * 0.56);
+      mountAtt("att_grip", 0, -0.175, gz, "top", 0.92);
+    }
+    if (g.laser) {
+      const lz = i === 6 ? -0.34 : -Math.min(0.56, arsenal[i].length * 0.52);
+      const peg = mountAtt("att_laser", 0.044, -0.108, lz, "center", 0.92);
+      const dot = new T.Mesh(
+        box,
+        new T.MeshBasicMaterial({ color: 0xff2b2b }),
       );
+      dot.scale.set(0.007, 0.007, 0.01);
+      dot.position.set(0, 0.004, -0.056);
+      peg.add(dot);
+    }
   } else {
     part(0, Y, base - len * 0.42, 0.084, 0.093, len * 0.84, black);
     part(
@@ -201,7 +232,26 @@ export function equip(first = true, reset = false) {
       if (i === 2)
         part(0, Y - 0.052, base - len, 0.041, 0.041, 0.22, black, true);
     }
-    if (g.quiet) part(0, Y, base - len - 0.16, 0.065, 0.065, 0.28, black, true);
+    if (g.quiet) mountAtt("att_suppressor", 0, Y, base - len - 0.1, "center", 0.9);
+    if (g.grip && i > 0)
+      mountAtt("att_grip", 0, Y - 0.05, base - len * 0.56, "top", 0.9);
+    if (g.laser) {
+      const peg = mountAtt(
+        "att_laser",
+        i > 0 ? 0.048 : 0,
+        i > 0 ? Y + 0.005 : Y - 0.048,
+        base - len * (i > 0 ? 0.58 : 0.48),
+        i > 0 ? "center" : "top",
+        0.88,
+      );
+      const dot = new T.Mesh(
+        box,
+        new T.MeshBasicMaterial({ color: 0xff2b2b }),
+      );
+      dot.scale.set(0.007, 0.007, 0.01);
+      dot.position.set(0, 0.004, -0.052);
+      peg.add(dot);
+    }
     for (let j of [-1, 1]) {
       part(j * 0.044, Y - 0.004, base - 0.13, 0.008, 0.036, 0.16, metal);
       part(j * 0.033, Y + 0.044, base - 0.022, 0.013, 0.028, 0.034, black);
@@ -259,9 +309,9 @@ export function weapon(dt: number, shoot: () => void) {
     if (g.ammo) {
       g.ammo--;
       shoot();
-      g.kick = 1;
+      g.kick = g.grip ? 0.72 : 1;
       g.delay = arsenal[g.id].cycle;
-      a.pitch += g.id === 2 ? 0.04 : 0.008;
+      a.pitch += (g.id === 2 ? 0.04 : 0.008) * (g.grip ? 0.68 : 1);
     } else reload();
     if (!g.auto) g.fire = false;
   }

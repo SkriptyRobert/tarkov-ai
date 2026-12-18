@@ -7,7 +7,18 @@ import { add, targets } from "./Interactables";
 // Longest dimension in metres, including the opened panels of wrecks.
 const manifest = {
   vehicles: { soviet_sedan_wreck: 4.32, cargo_truck_wreck: 7.45 },
-  characters: { scav_tactical: 1.82, guard_tactical: 1.86, boss_foreman: 1.96 },
+  characters: {
+    scav_tactical: 1.82,
+    guard_tactical: 1.86,
+    boss_foreman: 1.96,
+    modular_soldier: 1.84,
+  },
+  attachments: {
+    att_optic: 0.095,
+    att_suppressor: 0.21,
+    att_grip: 0.13,
+    att_laser: 0.105,
+  },
   weapons: gunModels,
   haven: {
     portable_generator: 0.86,
