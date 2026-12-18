@@ -29,6 +29,7 @@ const infoCs: Record<string, string> = {
   MP5: "Lehký samopal",
   M870: "Brokovnice",
   "AK-74M": "Útočná puška",
+  AKM: "Těžká útočná puška",
   VSS: "Tichá puška",
   SVD: "Puška s optikou",
 };
@@ -49,6 +50,7 @@ const infoEn: Record<string, string> = {
   MP5: "Light SMG",
   M870: "Shotgun",
   "AK-74M": "Assault rifle",
+  AKM: "Heavy assault rifle",
   VSS: "Suppressed rifle",
   SVD: "Marksman rifle with scope",
 };

@@ -7,6 +7,12 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Přidáno
+- **Realistická benzinová pumpa (`АЗС • КАРСК-92`), Poly Haven rekvizity a nová zbraň `AKM` přes Blender MCP**:
+  - Vytvořen a optimalizován 3D model výdejního stojanu paliva ([fuel_pump.glb](public/assets/models/props/fuel_pump.glb), `1 592` polys, `147 kB`) s hadicí a pistolí, doplněný v [MapBuilder.ts](src/world/MapBuilder.ts) a [AssetManager.ts](src/world/AssetManager.ts) o betonové ostrůvky, ochranné patníky, ocelové nosníky přístřešku, operátorskou budku (`КАССА • АЗС 04`), cenový totem (`АИ-92 / АИ-95 / ДТ`) a CC0 rekvizity z Poly Haven (`propane_tank.glb`, `metal_jerrycan_green.glb`).
+  - Přidána útočná puška **`AKM`** ([akm.glb](public/assets/models/weapons/akm.glb), `5 492` polys, `448 kB`) sladěná s rukama v pohledu z první osoby ([Arsenal.ts](src/gameplay/Arsenal.ts), [TraderUI.ts](src/ui/TraderUI.ts), [EnemyAI.ts](src/gameplay/EnemyAI.ts)) a vyrenderovány ikony `akm.png` a `fuel_pump.png` přes `scripts/icons.mjs`.
+  - Doplněny zdroje licencí v [public/assets/models/sources.txt](public/assets/models/sources.txt) a [public/assets/models/haven/sources.txt](public/assets/models/haven/sources.txt).
+
 ---
 
 ## [0.4.0] - 2026-12-18

@@ -106,7 +106,7 @@ function spawn(role: string) {
 
 export type Mob = ReturnType<typeof spawn>;
 
-const loadouts = [3, 6, 7, 0, 8, 1, 2, 3, 7, 1];
+const loadouts = [3, 6, 7, 0, 8, 1, 2, 9, 7, 1];
 export const mobs = Array.from({ length: population }, (_, i) =>
   spawn(elite[i] || "Scav"),
 );

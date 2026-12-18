@@ -19,6 +19,8 @@ const manifest = {
     drill_press_01: 1.84,
     old_military_compressor: 2.45,
     fire_hydrant: 0.91,
+    propane_tank: 0.56,
+    metal_jerrycan_green: 0.5,
   },
   props: {
     sandbag_wall: 3.58,
@@ -33,6 +35,7 @@ const manifest = {
     industrial_pipes: 5,
     office_desk: 1.9,
     military_safe: 1.45,
+    fuel_pump: 1.82,
   },
   loot: {
     analgin: 0.11,
@@ -218,6 +221,23 @@ export function dress() {
   ])
     place("concrete_barrier", x, 0, z, 0.1);
 
+  for (const x of [-21, -9])
+    for (const z of [44, 54])
+      place("fuel_pump", x + 1.05, 0.16, z, x < -15 ? Math.PI : 0);
+  for (const [px, pz, yaw] of [
+    [-23.2, 46.1, 0.3],
+    [-23.7, 46.1, -0.4],
+    [-23.45, 46.55, 1.1],
+  ])
+    place("propane_tank", px, 0, pz, yaw);
+  for (const [jx, jy, jz, yaw] of [
+    [-20.6, 0, 50.6, 0.45],
+    [-11.1, 0.16, 44.05, -0.25],
+    [8.1, 0, 21.4, 0.7],
+  ])
+    place("metal_jerrycan_green", jx, jy, jz, yaw, false);
+  place("exterior_aircon_unit", -25.1, 1.65, 49, -Math.PI / 2, false);
+
   place("military_safe", -10.68, 3.885, -16.53);
   let desk = place("office_desk", -6, 3.885, -15.4);
   let table = 0;
@@ -263,6 +283,8 @@ export function dress() {
     ["gold_watch", "Watch", -6.6, desk, -15.19],
     ["cash_bundle", "Roubly", -6.25, desk, -15.14],
     ["fuel_can", "Kanystr", 8.48, 0, 21.68],
+    ["fuel_can", "Kanystr", -20.5, 0, 49.9],
+    ["bolts", "Šrouby", -19.8, 0.16, 53.6],
     ["tushonka_can", "Konzerva", -4.6, 0, 5.75],
     ["tourniquet", "Tourniquet", -4.54, 0, 13.2],
     ["ammo_box", "9×19 AP", 3, -5, -34],

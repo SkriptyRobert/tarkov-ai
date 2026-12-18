@@ -1,0 +1,3 @@
+Sketchfab CC Attribution models (optimized for browser WebGL in Blender):
+- public/assets/models/props/fuel_pump.glb: "Gas Pump" by xrooshka (https://sketchfab.com/3d-models/gas-pump-4354327e7c52491f9dda58bb2fc0b375), CC-BY, augmented with fuel hose & nozzle.
+- public/assets/models/weapons/akm.glb: "Low-Poly AK-47 Type 2" by TastyTony (https://sketchfab.com/3d-models/low-poly-ak-47-type-2-a7260926fb0a40f8bba5f651b03d23f1), CC-BY, aligned with Sever 17 hands mesh.
