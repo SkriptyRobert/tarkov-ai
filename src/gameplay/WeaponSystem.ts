@@ -51,7 +51,9 @@ const model = new T.Group(),
   flash = new T.PointLight(0xff9d39, 0, 2),
   slots = new Map<number, number[]>();
 model.add(flash);
-view.add(model);
+const fill = new T.DirectionalLight(0xffefd9, 1.05);
+fill.position.set(-0.6, 0.8, 0.55);
+view.add(model, fill);
 flash.position.set(0.13, -0.08, -0.85);
 
 let hands: ReturnType<typeof armRig>[] | undefined;
@@ -129,7 +131,9 @@ export function equip(first = true, reset = false) {
         ? 0.025
         : opticDef.id === "rds_holo"
           ? 0.031
-          : 0.039) * viewScale;
+          : opticDef.magnified
+            ? 0.042
+            : 0.039) * viewScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
     adsZ = Math.min(0.025, -0.34 - wp.z);
@@ -209,8 +213,8 @@ export function weapon(dt: number, shoot: () => void) {
 
   // Interpolate smoothly between relaxed hip/ready pose and dead-center ADS optic/iron sight
   const hipX = 0.165 + b * 0.013 + g.sway;
-  const hipY = -0.188 + Math.cos(a.bob * 2) * 0.008;
-  const hipZ = g.id === 0 ? 0.04 : -0.02;
+  const hipY = -0.202 + Math.cos(a.bob * 2) * 0.008;
+  const hipZ = g.id === 0 ? 0.01 : -0.093;
 
   model.position.set(
     hipX * f + adsX * g.ads,

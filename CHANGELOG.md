@@ -7,6 +7,11 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Vylepšeno
+- Nová lehká polní přilba místo kulichu, přepracovaná těžká přilba s hledím a tři texturované vesty podle rozměrů trupu. Ikony pocházejí ze stejných modelů. Původní uložené vybavení zůstává kompatibilní.
+- Vojáci při chůzi střídají opěrnou a švihovou nohu. Poloha bot vychází ze skutečného posunu a výšky terénu, kotníky se ohýbají nezávisle na kolenou. Rychlost hlídek je 1,24–1,56 m/s.
+- Textilní vzor na rukavicích a rukávech, nové mapování povrchů zbraní, okuláry zvětšovacích optik a osvětlení rukou. Režim Voják v dílně ukazuje aktuální sestavu v rukou.
+
 ### Přidáno
 - **Polní výstroj (Tab)** – nasazení z batohu, sundání a odhození doplňků, helmy, vesty i batohu. Doplňky lze koupit u obchodníka a získat z výbavy protivníků. V dílně jsou nedostupné díly zamčené.
 - **Modely rukou** – rukavice a rukávy z Blenderu, společné úchopy pro pohled hráče a AI, ohyb loktů a kolen při chůzi, úkrocích a přikrčení.

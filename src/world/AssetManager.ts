@@ -1,3 +1,4 @@
+import { addEyepiece, projectSurface, surfaceMaps } from "./EquipmentFinish";
 import { gunModels } from "../gameplay/Arsenal";
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -96,12 +97,7 @@ const library = new Map<string, T.Group>(),
   batches = new Map<string, T.Matrix4[]>();
 export async function loadAssets() {
   const loader = new GLTFLoader();
-  const finish = await new T.TextureLoader().loadAsync(
-    "./assets/models/weapons/phosphate.png",
-  );
-  finish.colorSpace = T.SRGBColorSpace;
-  finish.wrapS = finish.wrapT = T.RepeatWrapping;
-  finish.repeat.set(3, 3);
+  const { finish, ripstop, camo, grain } = await surfaceMaps();
   await Promise.all(
     Object.entries(manifest).flatMap(([folder, entries]) =>
       Object.entries(entries).map(async ([name, length]) => {
@@ -131,11 +127,34 @@ export async function loadAssets() {
         root.traverse((o) => {
           if (o instanceof T.Mesh) {
             o.castShadow = o.receiveShadow = true;
+            // The same glTF material may be shared across stock and receiver.
+            if (folder === "weapons" || folder === "attachments")
+              o.material = o.material.clone();
             const mat = o.material as T.MeshStandardMaterial;
+            if (name.startsWith("field_")) {
+              const glove = name === "field_glove";
+              projectSurface(o, glove ? 9 : 4);
+              // GLB only supplies vertex dye. Keep shading independent from
+              // the glTF default material used by other unpainted meshes.
+              const cloth = mat.clone();
+              cloth.map = glove ? ripstop : camo;
+              cloth.color.setScalar(glove ? 3.5 : 2.45);
+              cloth.metalness = 0;
+              cloth.roughness = glove ? 0.69 : 0.91;
+              cloth.vertexColors = true;
+              o.material = cloth;
+            }
+            if (
+              folder === "gear" &&
+              (name.startsWith("vest_") ||
+                (name.startsWith("helmet_") && name !== "helmet_fast"))
+            ) {
+              mat.map = name.startsWith("vest_") ? ripstop : grain;
+            }
             if (
               (folder === "weapons" || folder === "attachments") &&
               !mat.map &&
-              !/glass|lens|reticle/i.test(mat.name)
+              !/glass|lens|reticle|fiber/i.test(mat.name)
             ) {
               const rail = /rail|steel/i.test(mat.name);
               const polymer = /polymer|rubber|material_2/i.test(mat.name);
@@ -155,13 +174,14 @@ export async function loadAssets() {
               );
               mat.roughness = polymer || furniture ? 0.79 : 0.53;
               mat.metalness = polymer || furniture ? 0.03 : 0.44;
-              if (o.geometry.attributes.uv) mat.map = finish;
+              projectSurface(o, polymer ? 7 : 4);
+              mat.map = polymer ? grain : finish;
+              mat.envMapIntensity = polymer ? 0.26 : 0.48;
             }
             if (
               folder === "attachments" &&
               /lens|glass/i.test(o.material?.name || "")
             ) {
-              o.material = o.material.clone();
               o.material.transparent = true;
               o.material.opacity = 0.22;
               o.material.depthWrite = false;
@@ -173,6 +193,7 @@ export async function loadAssets() {
                 tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
           }
         });
+        if (folder === "attachments") addEyepiece(root, name);
         const model = new T.Group();
         model.name = name;
         model.add(root);

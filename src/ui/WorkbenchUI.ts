@@ -1,3 +1,4 @@
+import { armRig, followWeapon, holdWeapon } from "../gameplay/FieldRig";
 import * as T from "three";
 import { arsenal } from "../gameplay/Arsenal";
 import { guns } from "../gameplay/GridInventory";
@@ -104,7 +105,7 @@ function updatePreviewModels() {
     wb.getSize(new T.Vector3()).y,
     0.35,
   );
-  const gScale = 1.05 / wMax;
+  const gScale = (wbFocus === "both" ? 1.23 : 1.05) / wMax;
   wep.scale.setScalar(gScale);
   wep.position.set(-wc.x * gScale, -wc.y * gScale, -wc.z * gScale);
   wbGunGroup.add(wep);
@@ -123,6 +124,19 @@ function updatePreviewModels() {
   } else if (wbFocus === "soldier") {
     wbGunGroup.visible = false;
     wbManGroup.visible = true;
+    // Show the very same grip, sleeves and gun assembly as the raid.
+    const arms = [armRig(), armRig()];
+    const carrier = new T.Group();
+    for (const [i, name] of ["armL", "armR"].entries()) {
+      soldier.getObjectByName(name)?.removeFromParent();
+      soldier.add(arms[i].root);
+    }
+    soldier.add(carrier);
+    wep.scale.setScalar(1);
+    holdWeapon(carrier, wep, asset, lo, arms);
+    carrier.position.set(-0.112, 1.25, gName === "PM" ? 0.51 : 0.365);
+    carrier.rotation.set(0, -1.34, -0.32, "YZX");
+    followWeapon(carrier, arms);
     wbManGroup.position.set(0, 0, 0);
     wbCam.position.set(0, 1.05, 3.12);
     wbCam.lookAt(0, 0.95, 0);
@@ -290,7 +304,7 @@ export function bindWorkbench(refresh: () => void) {
   const render = () => {
     if (!wbGunGroup || !wbManGroup || !wbRenderer || !wbScene || !wbCam) return;
     wbGunGroup.rotation.set(wbPitch, wbYaw + 0.12, 0);
-    wbManGroup.rotation.y = wbYaw - 0.18;
+    wbManGroup.rotation.y = wbYaw - (wbFocus === "soldier" ? 0.71 : 0.18);
     wbRenderer.render(wbScene, wbCam);
   };
   const fit = () => {
@@ -298,7 +312,8 @@ export function bindWorkbench(refresh: () => void) {
     if (r.width > 10 && r.height > 10 && wbRenderer && wbCam) {
       wbRenderer.setSize(r.width, r.height, false);
       wbCam.aspect = r.width / r.height;
-      const width = wbFocus === "both" ? 2.5 : 1.31;
+      const width =
+        wbFocus === "both" ? 2.63 : wbFocus === "soldier" ? 2.23 : 1.31;
       const height = wbFocus === "gun" ? 0.86 : 2.15;
       wbCam.position.z =
         Math.max(height, width / wbCam.aspect) /
