@@ -134,7 +134,9 @@ export function equip(first = true, reset = false) {
           ? 0.031
           : opticDef.id === "rds_tube"
             ? 0.039
-            : 0.042) * opticScale;
+            : opticDef.id === "optic_2x_prism"
+              ? 0.043
+              : 0.042) * opticScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
     // Set eye relief from the actual mounted optic, independently of grip length.
@@ -143,7 +145,9 @@ export function equip(first = true, reset = false) {
         ? 0.136
         : opticDef.id === "rds_holo"
           ? 0.118
-          : 0.107;
+          : opticDef.id === "optic_2x_prism"
+            ? 0.078
+            : 0.107;
     adsZ = opticDef.magnified
       ? Math.min(0.025, -0.34 - wp.z)
       : -wp.z - relief * opticScale;

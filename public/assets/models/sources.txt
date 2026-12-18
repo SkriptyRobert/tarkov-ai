@@ -9,3 +9,5 @@ Sketchfab CC Attribution models (optimized for browser WebGL in Blender):
 - public/assets/models/gear/pack_assault.glb: "Low Poly Game Ready Military Tactical Backpack" by 1799danly (https://sketchfab.com/3d-models/low-poly-game-ready-military-tactical-backpack-95a4fc7300584384b56ce3add58dbc9f), CC-BY.
 - public/assets/models/gear/pack_raid.glb: "Military Tactical Backpack – Low Poly Game Asset" by sinbamk (https://sketchfab.com/3d-models/military-tactical-backpack-low-poly-game-asset-3bb18e3543e0419f88b203b6ce1e9126), CC-BY.
 - public/assets/models/attachments/{rds_*,optic_*,grip_*,stock_*,att_suppressor}.glb: Custom Blender low-poly tactical modular attachments fitted to weapon mount_* sockets.
+- public/assets/models/loot/frag_grenade.glb: "M69 Frag Grenade" by rileylewandowski (https://sketchfab.com/3d-models/m69-frag-grenade-e94d90f68bdb4fd68d7a0aac6d9c5dd0), CC-BY, recolored to military olive drab with custom split pull-ring.
+- public/assets/models/loot/{ifak_medkit,tourniquet}.glb: Custom Blender low-poly tactical IFAK pouch & CAT Gen7 combat tourniquet.
