@@ -9,6 +9,9 @@ const manifest = {
   vehicles: { soviet_sedan_wreck: 4.32, cargo_truck_wreck: 7.45 },
   characters: {
     tactical_soldier: 0,
+    field_glove: 0,
+    field_upper: 0,
+    field_sleeve: 0,
   },
   gear: {
     helmet_beanie: 0,
@@ -93,6 +96,12 @@ const library = new Map<string, T.Group>(),
   batches = new Map<string, T.Matrix4[]>();
 export async function loadAssets() {
   const loader = new GLTFLoader();
+  const finish = await new T.TextureLoader().loadAsync(
+    "./assets/models/weapons/phosphate.png",
+  );
+  finish.colorSpace = T.SRGBColorSpace;
+  finish.wrapS = finish.wrapT = T.RepeatWrapping;
+  finish.repeat.set(3, 3);
   await Promise.all(
     Object.entries(manifest).flatMap(([folder, entries]) =>
       Object.entries(entries).map(async ([name, length]) => {
@@ -122,6 +131,32 @@ export async function loadAssets() {
         root.traverse((o) => {
           if (o instanceof T.Mesh) {
             o.castShadow = o.receiveShadow = true;
+            const mat = o.material as T.MeshStandardMaterial;
+            if (
+              (folder === "weapons" || folder === "attachments") &&
+              !mat.map &&
+              !/glass|lens|reticle/i.test(mat.name)
+            ) {
+              const rail = /rail|steel/i.test(mat.name);
+              const polymer = /polymer|rubber|material_2/i.test(mat.name);
+              const furniture =
+                /wood|walnut/i.test(mat.name) ||
+                (name === "akm" && /Material.02[34]/.test(mat.name));
+              mat.color.setHex(
+                furniture
+                  ? 0x865538
+                  : rail
+                    ? 0x63696b
+                    : polymer
+                      ? 0x30332e
+                      : /material_4|gunmetal/i.test(mat.name)
+                        ? 0x41494f
+                        : 0x50565a,
+              );
+              mat.roughness = polymer || furniture ? 0.79 : 0.53;
+              mat.metalness = polymer || furniture ? 0.03 : 0.44;
+              if (o.geometry.attributes.uv) mat.map = finish;
+            }
             if (
               folder === "attachments" &&
               /lens|glass/i.test(o.material?.name || "")

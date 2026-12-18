@@ -7,6 +7,15 @@ Každá větev musí před sloučením (MR) do `main` obsahovat záznam změn v 
 
 ## [Unreleased]
 
+### Přidáno
+- **Polní výstroj (Tab)** – nasazení z batohu, sundání a odhození doplňků, helmy, vesty i batohu. Doplňky lze koupit u obchodníka a získat z výbavy protivníků. V dílně jsou nedostupné díly zamčené.
+- **Modely rukou** – rukavice a rukávy z Blenderu, společné úchopy pro pohled hráče a AI, ohyb loktů a kolen při chůzi, úkrocích a přikrčení.
+
+### Vylepšeno
+- Zbraně mají sdílenou texturu a odstíny podle materiálu. Upraveny rozměry vest a poloha batohů. Dílna zobrazuje obě sestavy mezi panely a překresluje náhled jen při změně.
+- Výstroj se eviduje po kusech. Starší odemčené díly se převedou na nasazené či skladované kusy. Při neúspěšném raidu se ztrácí i nesená výstroj. Bez batohu zbývají kapsy 4 × 3. Při nedostatku místa se výměna zruší.
+
+
 ### Opraveno
 - **Jednotný viewmodel zbraní bez překrývání a oprava náhledu u obchodníka (`WeaponSystem.ts`, `foundry/world.mjs`, `style.css`)**:
   - Odstraněna kolize starého procedurálního pohledu `hero.mjs` / `ViewArt` iron-sightů přes nové `.glb` zbraně (`useHero(false)` a kompletní vykreslování všech zbraní `PM`, `MP5`, `M870`, `AK-74M`, `M4A1`, `AKM`, `SVD`, `VSS`, `Rys`, `Struna`, `Vulkán` čistě přes `.glb` sockety).

@@ -1,3 +1,4 @@
+import { armRig, holdWeapon } from "./FieldRig";
 import { pane } from "../engine/ViewArt";
 import { arsenal } from "./Arsenal";
 import * as T from "three";
@@ -49,10 +50,11 @@ export const gun = {
 const model = new T.Group(),
   flash = new T.PointLight(0xff9d39, 0, 2),
   slots = new Map<number, number[]>();
-view.add(model, flash);
+model.add(flash);
+view.add(model);
 flash.position.set(0.13, -0.08, -0.85);
 
-const finishes = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>();
+let hands: ReturnType<typeof armRig>[] | undefined;
 let adsDot: T.Mesh | null = null;
 let adsX = 0;
 let adsY = -0.14;
@@ -93,42 +95,26 @@ export function equip(first = true, reset = false) {
 
   // Strict single active viewmodel: wipe previous geometry cleanly
   model.clear();
+  model.add(flash);
   adsDot = null;
 
   // Scale slightly so 1P viewmodel proportions feel crisp across pistols & rifles
   const viewScale = i === 0 ? 1.32 : 1.12;
   const art = buildWeaponObject(arsenal[i].asset, lo);
-  art.rotation.y = Math.PI / 2; // +X forward -> -Z into camera view
-  art.scale.setScalar(viewScale);
 
-  // Subdue harsh reflective metals for FPS view lighting
-  art.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial) {
-      const orig = o.material;
-      let mat = finishes.get(orig);
-      if (!mat) {
-        mat = orig.clone();
-        if (/red|iron|steel/i.test(orig.name)) {
-          mat.color.multiplyScalar(orig.name === "red" ? 0.5 : 0.72);
-        }
-        mat.roughness = Math.max(0.42, mat.roughness);
-        finishes.set(orig, mat);
-      }
-      o.material = mat;
-    }
-  });
-
-  // Position weapon comfortably at bottom-right shoulder pocket
-  art.updateMatrixWorld(true);
-  const bounds = new T.Box3().setFromObject(art, true);
-  const size = bounds.getSize(new T.Vector3());
-  const center = bounds.getCenter(new T.Vector3());
-  art.position.set(
-    -center.x,
-    -bounds.min.y - size.y * 0.68,
-    -bounds.max.z - (i === 0 ? 0.24 : 0.08),
+  const carrier = new T.Group();
+  holdWeapon(
+    carrier,
+    art,
+    arsenal[i].asset,
+    lo,
+    (hands ??= [armRig(), armRig()]),
+    true,
   );
-  model.add(art);
+  carrier.rotation.y = Math.PI / 2;
+  carrier.scale.setScalar(viewScale);
+  carrier.position.z = i === 0 ? -0.41 : -0.385;
+  model.add(carrier);
   model.updateMatrixWorld(true);
 
   // Compute exact ADS alignment point (optic lens center if mounted, else top of receiver rail)
@@ -146,13 +132,13 @@ export function equip(first = true, reset = false) {
           : 0.039) * viewScale;
     adsX = -wp.x;
     adsY = -(wp.y + lensH);
-    adsZ = Math.min(0.08, -0.34 - wp.z);
+    adsZ = Math.min(0.025, -0.34 - wp.z);
     if (!opticDef.magnified) {
       adsDot = pane(model, wp.y + lensH, wp.z + 0.005, 0.024);
       adsDot.visible = false;
     }
   } else {
-    const railTop = bounds.max.y + art.position.y;
+    const railTop = ((opticSock?.position.y ?? 0) + art.position.y) * viewScale;
     adsX = 0;
     adsY = -(railTop + 0.012);
     adsZ = i === 0 ? 0.04 : 0;
@@ -164,7 +150,7 @@ export function equip(first = true, reset = false) {
     const mp = new T.Vector3();
     muzzleSock.getWorldPosition(mp);
     model.worldToLocal(mp);
-    flash.position.set(0.14 + mp.x, -0.10 + mp.y, mp.z - 0.08);
+    flash.position.set(mp.x, mp.y, mp.z - 0.02);
   }
 }
 
@@ -223,7 +209,7 @@ export function weapon(dt: number, shoot: () => void) {
 
   // Interpolate smoothly between relaxed hip/ready pose and dead-center ADS optic/iron sight
   const hipX = 0.165 + b * 0.013 + g.sway;
-  const hipY = -0.10 + Math.cos(a.bob * 2) * 0.008;
+  const hipY = -0.188 + Math.cos(a.bob * 2) * 0.008;
   const hipZ = g.id === 0 ? 0.04 : -0.02;
 
   model.position.set(

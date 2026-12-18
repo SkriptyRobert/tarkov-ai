@@ -195,7 +195,7 @@ export function hideout(
 
     const bodyHtml =
       screen === "workbench"
-        ? workbenchHtml(primary())
+        ? workbenchHtml()
         : `<section><article>${grid(false)}<p>${tr("clickItemHint")}</p></article>
 <article>${grid(true)}<div class=kit id=openWbFromKit title="${currentLang === "en" ? "Open 3D Workbench" : "Otevřít 3D Zbraňovou dílnu"}">${icon(primary())}<small>${tr("primarySidearm")}</small><br><b>${primary()}</b> &nbsp; / &nbsp; PM<br>${armorLabel}${helmLabel ? " + " + helmLabel : ""} (${gearSum.armor}) · ${gearSum.cols}×${gearSum.rows} · ${tr("medsCount")} ×${medsN} · ${tr("ammoCount")} ×${ammoN} · ${tr("fragsCount")} ×${fragN}</div>
 <p>${tr("bagHint")}</p></article>

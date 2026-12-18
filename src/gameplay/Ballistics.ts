@@ -1,4 +1,4 @@
-import {arsenal} from "./Arsenal";
+import { arsenal } from "./Arsenal";
 import * as T from "three";
 import { scene, camera } from "../engine/Renderer";
 import { trace, indoor, floor } from "../world/CollisionSystem";
@@ -81,8 +81,7 @@ export function fire() {
   brass.setMatrixAt(shells.length, dummy.matrix);
   shells.push(new V(1.7, 1, -0.2).applyQuaternion(camera.quaternion));
   for (let j = 0; j < (i === 2 ? 9 : 1); j++) {
-    let s =
-        (i === 2 ? 0.106 : 0.024 * (1 - gun.ads)) * gun.hipSpread,
+    let s = (i === 2 ? 0.106 : 0.024 * (1 - gun.ads)) * gun.hipSpread,
       d = new V((rand() - 0.5) * s, (rand() - 0.5) * s, -1)
         .normalize()
         .applyQuaternion(camera.quaternion),
@@ -95,8 +94,10 @@ export function fire() {
         a.hp > 0 &&
         ray.intersectBox(
           new T.Box3().setFromCenterAndSize(
-            a.g.position.clone().add(new V(0, a.crouch ? 0.68 : 0.98, 0)),
-            new V(0.78, a.crouch ? 1.42 : 2, 0.56),
+            a.g.position
+              .clone()
+              .add(new V(0, (0.94 - 0.23 * a.crouchLerp) * a.body.scale.y, 0)),
+            new V(0.78, (1.88 - 0.46 * a.crouchLerp) * a.body.scale.y, 0.56),
           ),
           point,
         ) &&
@@ -108,7 +109,8 @@ export function fire() {
     let end = o.clone().addScaledVector(d, r - 0.04);
     if (victim) {
       const headshot =
-        end.y - victim.g.position.y > (victim.crouch ? 1.06 : 1.54);
+        end.y - victim.g.position.y >
+        (1.54 - 0.46 * victim.crouchLerp) * victim.body.scale.y;
       hit(
         victim,
         arsenal[i].power *
@@ -150,5 +152,3 @@ export function fire() {
         );
   }
 }
-
-
