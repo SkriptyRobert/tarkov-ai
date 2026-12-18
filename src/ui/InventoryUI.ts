@@ -13,8 +13,18 @@ import {
 import { save, persist } from "../gameplay/GameState";
 import { bagCapKg, bagHeavyKg, sellFactor } from "../gameplay/HideoutUpgrades";
 import { tr } from "./I18n";
+const modThumb: Record<string, string> = {
+  Optic: "att_optic",
+  Suppressor: "att_suppressor",
+  Foregrip: "att_grip",
+  Laser: "att_laser",
+  Extended: "ammo_box",
+};
 export function icon(n: string) {
-  const thumb = thumbnails[ammoTypes.includes(n) ? "AP" : n];
+  const modKey = Object.keys(modThumb).find((k) => n.endsWith(" " + k));
+  const thumb = modKey
+    ? modThumb[modKey]
+    : thumbnails[ammoTypes.includes(n) ? "AP" : n];
   if (thumb)
     return (
       '<img draggable="false" alt="" class="thumb" src="./assets/icons/' +

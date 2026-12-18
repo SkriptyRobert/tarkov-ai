@@ -32,6 +32,11 @@ const infoCs: Record<string, string> = {
   AKM: "Těžká útočná puška",
   VSS: "Tichá puška",
   SVD: "Puška s optikou",
+  Optic: "Kolimátor · přesnější míření",
+  Suppressor: "Tlumič · tichá střelba",
+  Foregrip: "Přední rukojeť · −32 % zpětný ráz",
+  Laser: "Laserový modul · −32 % rozptyl od boku",
+  Extended: "Rozšířený zásobník · +6 nábojů",
 };
 
 const infoEn: Record<string, string> = {
@@ -53,7 +58,24 @@ const infoEn: Record<string, string> = {
   AKM: "Heavy assault rifle",
   VSS: "Suppressed rifle",
   SVD: "Marksman rifle with scope",
+  Optic: "Red-dot reflex · clearer ADS",
+  Suppressor: "Suppressor · silent shots",
+  Foregrip: "Foregrip · -32% recoil kick",
+  Laser: "Laser module · -32% hipfire spread",
+  Extended: "Extended mag · +6 rounds",
 };
+
+const MOD_PRICES: Record<string, number> = {
+  Optic: 2300,
+  Suppressor: 3100,
+  Foregrip: 1850,
+  Laser: 1600,
+  Extended: 1450,
+};
+
+function modKind(n: string) {
+  return Object.keys(MOD_PRICES).find((k) => n.endsWith(" " + k));
+}
 
 export function trader() {
   const categories =
@@ -68,21 +90,22 @@ export function trader() {
       [...ammoTypes, "Frag"],
       [...guns.slice(6), ...guns.slice(1, 6)],
       ["Armor I", "Armor II", "Armor III", "NVG"],
-      ["Optic", "Suppressor", "Extended"]
+      ["Optic", "Suppressor", "Foregrip", "Laser", "Extended"]
         .filter(
           (n) =>
             !(
               (gun === "VSS" && n === "Suppressor") ||
-              (gun === "SVD" && n === "Optic")
+              (gun === "SVD" && n === "Optic") ||
+              (gun === "PM" && n === "Foregrip")
             ),
         )
         .map((n) => gun + " " + n),
     ][tab] ?? [];
   const prices: Record<string, number> = {
     ...catalog,
-    [gun + " Optic"]: 2300,
-    [gun + " Suppressor"]: 3100,
-    [gun + " Extended"]: 1450,
+    ...Object.fromEntries(
+      Object.entries(MOD_PRICES).map(([k, v]) => [gun + " " + k, v]),
+    ),
   };
   return `<h3>${tr("trader")} <small>${tab === 4 ? tr("forGun") + " " + gun : tr("buyToStash")}</small></h3><nav>${categories.map((s, i) => "<button data-tab=" + i + ' class="' + (tab === i ? "on" : "") + '">' + s + "</button>").join("")}</nav>
 <div class=shop>${
@@ -114,7 +137,7 @@ export function trader() {
           })
           .join("")
       : ""
-  }${items.map((n) => `<button data-buy="${n}" ${save.mods.includes(n) || save.cash < prices[n] ? "disabled" : ""}>${icon(tab === 4 ? gun : n)}<div>${label(n)}<small>${info[n] || (tab === 1 ? tr("oneMag") : tr("permMod"))}</small></div><b>${save.mods.includes(n) ? tr("equipped") : "₽ " + prices[n].toLocaleString("cs")}</b></button>`).join("")}
+  }${items.map((n) => `<button data-buy="${n}" ${save.mods.includes(n) || save.cash < prices[n] ? "disabled" : ""}>${icon(n)}<div>${label(n)}<small>${info[n] || info[modKind(n) ?? ""] || (tab === 1 ? tr("oneMag") : tr("permMod"))}</small></div><b>${save.mods.includes(n) ? tr("equipped") : "₽ " + prices[n].toLocaleString("cs")}</b></button>`).join("")}
 <p>${tab === 5 ? tr("barterHint") : tab === 4 ? tr("modsHint") : tab === 1 ? tr("ammoHint") : tr("buyHint")}</p><p class=feedback>${feedback}</p></div>`;
 }
 
@@ -140,9 +163,8 @@ export function bindShop(refresh: () => void) {
     (b) =>
       (b.onclick = () => {
         const n = b.dataset.buy!,
-          price =
-            catalog[n] ??
-            (n.endsWith("Optic") ? 2300 : n.endsWith("Extended") ? 1450 : 3100);
+          mk = modKind(n),
+          price = catalog[n] ?? (mk ? MOD_PRICES[mk] : 3100);
         if (!catalog[n]) save.mods.push(n);
         else if (!put(save.stash, 10, n)) {
           feedback = tr("stashFull");
