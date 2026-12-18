@@ -145,6 +145,55 @@ const dict = {
   noSpace: { cs: "Není místo", en: "No space" },
   dropGround: { cs: "Vyhodit na zem", en: "Drop on ground" },
   sellFor: { cs: "Prodat za ₽", en: "Sell for ₽" },
+  dayMode: { cs: "☀ Den", en: "☀ Day" },
+  nightMode: { cs: "☾ Noc (+3 000 ₽)", en: "☾ Night (+3,000 ₽)" },
+  evacNightBonus: {
+    cs: "  •  NOČNÍ PŘÍPLATEK +{bonus} ₽",
+    en: "  •  NIGHT BONUS +{bonus} ₽",
+  },
+  upgradesBtn: { cs: "Úkryt", en: "Stations" },
+  upgradesTitle: { cs: "Vylepšení úkrytu", en: "Hideout upgrades" },
+  upgradesDesc: {
+    cs: "Využij nalezený materiál ze skladu i batohu k trvalému posílení operátora.",
+    en: "Use scavenged materials from stash and backpack for permanent operator upgrades.",
+  },
+  statsSummary: {
+    cs: "Raidy: {raids} · Přežito: {survived} · Eliminace: {kills}",
+    en: "Raids: {raids} · Survived: {survived} · Kills: {kills}",
+  },
+  upgradeBtn: { cs: "Vylepšit", en: "Upgrade" },
+  maxLevel: { cs: "Maximální úroveň", en: "Max level" },
+  upgradeDone: {
+    cs: "Stanice úkrytu vylepšena: {station}",
+    en: "Hideout station upgraded: {station}",
+  },
+  medbayTitle: { cs: "Ošetřovna", en: "Medstation" },
+  medbayLv1: {
+    cs: "+15 max HP v raidu (115 HP), silnější IFAK (+62 HP) a záložní IFAK při vstupu",
+    en: "+15 max HP in raid (115 HP), stronger IFAK (+62 HP) & backup IFAK on deploy",
+  },
+  medbayLv2: {
+    cs: "+30 max HP v raidu (130 HP), IFAK léčí +74 HP a -40 % šance na krvácení",
+    en: "+30 max HP in raid (130 HP), IFAK heals +74 HP & -40% bleeding chance",
+  },
+  workbenchTitle: { cs: "Pracovní stůl", en: "Workbench" },
+  workbenchLv1: {
+    cs: "+15 % poškození zbraní a o 15 % rychlejší přebíjení",
+    en: "+15% weapon damage & 15% faster reloads",
+  },
+  workbenchLv2: {
+    cs: "+25 % poškození zbraní, o 25 % rychlejší přebíjení a záložní granát Frag při vstupu",
+    en: "+25% weapon damage, 25% faster reloads & backup Frag on deploy",
+  },
+  supplyTitle: { cs: "Zásobování", en: "Supply Depot" },
+  supplyLv1: {
+    cs: "Nosnost batohu 34 kg (+4 kg) a +10 % výnos z prodeje kořisti",
+    en: "34 kg backpack capacity (+4 kg) & +10% loot sell value",
+  },
+  supplyLv2: {
+    cs: "Nosnost batohu 38 kg (+8 kg), +20 % výnos z prodeje a startovní Vesta I při vstupu bez zbroje",
+    en: "38 kg backpack capacity (+8 kg), +20% sell value & starter Armor I when unarmored",
+  },
 
   // Raid / Pause / Loot / HUD
   bodyPrefix: { cs: "Tělo • ", en: "Body • " },
@@ -223,8 +272,8 @@ const dict = {
 
   // Contracts runtime
   powerRestored: {
-    cs: "Proud obnoven • trezor je v zadní části haly",
-    en: "Power restored • safe is at the back of the hall",
+    cs: "Proud obnoven • poplach přilákal hlídky, trezor je vzadu v hale",
+    en: "Power restored • alarm alerted patrols, safe is at the back of the hall",
   },
   powerFirst: {
     cs: "Nejdřív zapni generátor v této hale",

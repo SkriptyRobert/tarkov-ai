@@ -4,6 +4,7 @@ import { onRoad, trackZ } from "../world/Land";
 import { blocked, floor, indoor } from "../world/CollisionSystem";
 import { med } from "./MedicalSystem";
 import { weight } from "./GridInventory";
+import { bagHeavyKg } from "./HideoutUpgrades";
 import { save } from "./GameState";
 import { footstep } from "../engine/AudioSynth";
 export const keys = new Set<string>(),
@@ -35,7 +36,7 @@ export function move(dt: number, ads: number) {
   let a = player,
     c = a.crouch || key("ControlLeft"),
     limp = med.pain && med.relief <= 0,
-    heavy = weight(save.bag) > 21;
+    heavy = weight(save.bag) > bagHeavyKg();
   const kx = key("KeyD") - key("KeyA") + touchMove.x;
   const kz = key("KeyS") - key("KeyW") + touchMove.y;
   moveDir.set(kx, 0, kz);

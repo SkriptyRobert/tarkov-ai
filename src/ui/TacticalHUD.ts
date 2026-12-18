@@ -9,6 +9,13 @@ import { save } from "../gameplay/GameState";
 import { exits } from "../world/MapBuilder";
 import { exitName, siteLabel, tr } from "./I18n";
 
+let hitUntil = 0;
+let hitKind: "hit" | "head" | "kill" = "hit";
+export function triggerHitMarker(kind: "hit" | "head" | "kill") {
+  hitKind = kind;
+  hitUntil = performance.now() + (kind === "kill" ? 210 : 140);
+}
+
 const scope = `<div class="scope"><svg viewBox="-200 -200 400 400" aria-hidden="true">
 <g fill="none" stroke="#131714">
 <path stroke-width=".66" d="M-200 0H-5M5 0H200M0 -200V-5M0 5V200"/>
@@ -19,7 +26,11 @@ const scope = `<div class="scope"><svg viewBox="-200 -200 400 400" aria-hidden="
 export function display(note: string, progress: number) {
   const a = (360 - (Math.round((player.yaw * 180) / Math.PI) % 360)) % 360;
   const frags = save.bag.filter((item) => item.name === "Frag").length;
-  const markup = `${gun.id === 5 && gun.ads >= 0.86 ? scope : ""}
+const hitHtml =
+  performance.now() < hitUntil
+    ? `<div class="hitmark ${hitKind}"><svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M-12 -12L-5 -5M12 -12L5 -5M-12 12L-5 5M12 12L5 5"/></svg></div>`
+    : "";
+const markup = `${gun.id === 5 && gun.ads >= 0.86 ? scope : ""}${hitHtml}
 ${gun.ads < 0.1 ? "<div class=point></div>" : ""}<div class=compass>${["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(a / 45) % 8]} &nbsp; ${String(a).padStart(3, "0")}°</div>
 <div class=mission>${tr("evacNorth")} ${exits.map((e, i) => (e.visible ? "<p>" + exitName(i) + " &nbsp; " + Math.ceil(e.position.distanceTo(p)) + " m</p>" : "")).join("")}<div class=task>◆ ${siteLabel(currentSite().name)} · ${Math.round(Math.hypot(currentSite().x - p.x, currentSite().z - p.z))} m<p>${objective()}</p></div></div>
 <div class=health>✚ &nbsp; ${Math.ceil(med.hp)} &nbsp; ◈ ${Math.ceil(med.armor)} <b>${med.bleed ? tr("bleed") : ""}${med.pain && med.relief < 0 ? tr("pain") : ""}</b><meter max=100 value=${Math.round(player.stamina)}></meter><small>${tr("hudBarHint")}</small></div>

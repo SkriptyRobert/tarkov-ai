@@ -4,8 +4,10 @@ import { scene, camera } from "../engine/Renderer";
 import { trace, indoor, floor } from "../world/CollisionSystem";
 import { mobs, hit, noise, suppress } from "./EnemyAI";
 import { gun } from "./WeaponSystem";
-import { shot } from "../engine/AudioSynth";
+import { shot, cue } from "../engine/AudioSynth";
 import { has } from "./GameState";
+import { damageMult } from "./HideoutUpgrades";
+import { triggerHitMarker } from "../ui/TacticalHUD";
 const V = T.Vector3,
   rand = Math.random;
 const brass = new T.InstancedMesh(
@@ -103,15 +105,25 @@ export function fire() {
         victim = a;
       }
     let end = o.clone().addScaledVector(d, r - 0.04);
-    if (victim)
+    if (victim) {
+      const headshot =
+        end.y - victim.g.position.y > (victim.crouch ? 1.06 : 1.54);
       hit(
         victim,
         arsenal[i].power *
+          damageMult() *
           (gun.ap || has("AP") ? 1.35 : 1) *
-          (end.y - victim.g.position.y > (victim.crouch ? 1.06 : 1.54) ? 2 : 1),
+          (headshot ? 2 : 1),
         o,
       );
-    else if (r < 110 && j === 0) suppress(end, o);
+      if (victim.hp <= 0) {
+        cue("kill");
+        triggerHitMarker("kill");
+      } else {
+        cue("hit");
+        triggerHitMarker(headshot ? "head" : "hit");
+      }
+    } else if (r < 110 && j === 0) suppress(end, o);
     if (!j) {
       let start = new V(0.14, -0.12, -1)
         .applyQuaternion(camera.quaternion)
@@ -132,7 +144,7 @@ export function fire() {
           end,
           new V(rand() - 0.5, rand(), rand() - 0.5),
           0.136,
-          0xffaa44,
+          victim ? 0x7a110d : 0xffaa44,
           0.034,
         );
   }

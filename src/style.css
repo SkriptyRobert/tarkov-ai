@@ -1188,3 +1188,88 @@ body.touch aside .note {
     display: none;
   }
 }
+
+aside .hitmark {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+aside .hitmark svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 3px #000);
+}
+aside .hitmark.head svg {
+  stroke: #ffcb58;
+}
+aside .hitmark.kill svg {
+  stroke: #ff5640;
+  transform: scale(1.22);
+}
+
+#upgrades.ready {
+  border-color: #6ce89c;
+  color: #9effc4;
+}
+#timeMode.night {
+  background: #172742;
+  border-color: #7eb8ff;
+  color: #b8dcff;
+}
+.upgradesModal {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  overflow: auto;
+}
+.statsRow {
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  background: #0f181d;
+  border-left: 3px solid var(--gold);
+  font: 700 13px monospace;
+  color: #e6eadf;
+}
+.upgradeCard {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  margin: 10px 0;
+  background: #101b21;
+  border: 1px solid #495d62;
+}
+.upgradeCard b {
+  font-size: 15px;
+}
+.upgradeCard p {
+  margin: 4px 0 6px;
+}
+.reqList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font: 700 11px monospace;
+}
+.reqList span {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #18262d;
+}
+.reqList .ok {
+  color: #94f5b8;
+  border: 1px solid #4aa97388;
+}
+.reqList .miss {
+  color: #ffa595;
+  border: 1px solid #b5544988;
+}

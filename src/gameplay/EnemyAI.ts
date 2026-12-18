@@ -30,6 +30,7 @@ import { add } from "../world/Interactables";
 import { lamp } from "../engine/LightingWeather";
 import { save } from "./GameState";
 import { weight } from "./GridInventory";
+import { bagHeavyKg } from "./HideoutUpgrades";
 import { model } from "../world/AssetManager";
 
 const V = T.Vector3,
@@ -401,6 +402,10 @@ export function hit(a: Mob, d: number, fromPos?: T.Vector3) {
   a.hp -= d;
   const threat = fromPos ?? p;
   if (a.hp <= 0) {
+    save.stats = {
+      ...save.stats,
+      kills: (save.stats?.kills ?? 0) + 1,
+    };
     a.g.visible = true;
     a.flash.visible = false;
     a.crouch = false;
@@ -710,7 +715,7 @@ export function ai(dt: number, t: number) {
   hasPrevPlayer = true;
 
   // Player footsteps & weight acoustics
-  const heavy = weight(save.bag) > 21;
+  const heavy = weight(save.bag) > bagHeavyKg();
   const stepNoise = player.sprint
     ? heavy
       ? 21

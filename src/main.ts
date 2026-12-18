@@ -24,6 +24,7 @@ import { animateMap, exits } from "./world/MapBuilder";
 import { indoor } from "./world/CollisionSystem";
 import { targets, Target } from "./world/Interactables";
 import { save, persist, finish, has } from "./gameplay/GameState";
+import { maxHp, stationLevel } from "./gameplay/HideoutUpgrades";
 import { put } from "./gameplay/GridInventory";
 import { resetLoot, loot, searchGrid, syncLoot } from "./gameplay/LootSystem";
 import { gun, equip, weapon, reload } from "./gameplay/WeaponSystem";
@@ -217,6 +218,13 @@ function deploy() {
       });
     }
   if (!has("Tourniquet")) put(save.bag, 6, "Tourniquet");
+  if (stationLevel("medbay") >= 1 && !has("IFAK")) put(save.bag, 6, "IFAK");
+  if (stationLevel("workbench") >= 2 && !has("Frag")) put(save.bag, 6, "Frag");
+  if (
+    stationLevel("supply") >= 2 &&
+    !save.bag.some((a) => a.name.startsWith("Armor"))
+  )
+    put(save.bag, 6, "Armor I");
   Object.assign(player, {
     yaw: 0,
     pitch: 0,
@@ -228,7 +236,7 @@ function deploy() {
     shake: 0,
   });
   Object.assign(med, {
-    hp: 100,
+    hp: maxHp(),
     armor: has("Armor III")
       ? 100
       : has("Armor II")
@@ -423,8 +431,9 @@ function tick(dt: number) {
     if (search >= 1.2) {
       const response = activate(near);
       if (near.station !== undefined) {
-        noise(near.p, 24);
+        noise(near.p, 38);
         cue("radio");
+        cue("alarm");
       }
       if (response) message(response);
       else if (near === targets[0]) message(loot(near));
