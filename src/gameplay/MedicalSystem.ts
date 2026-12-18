@@ -61,13 +61,13 @@ export function hurt(
 
   if (zone === "head") {
     if (Math.random() < (res.penetrated ? 0.55 : 0.35)) med.pain = true;
-    if (res.penetrated && Math.random() < 0.25 * bleedMult()) med.bleed = true;
+    if (res.penetrated && Math.random() < 0.12 * bleedMult()) med.bleed = true;
   } else if (zone === "limbs") {
-    if (Math.random() < 0.3 * bleedMult()) med.bleed = true;
+    if (Math.random() < 0.14 * bleedMult()) med.bleed = true;
     if (Math.random() < 0.25) med.pain = true;
     med.limbSlow = Math.max(med.limbSlow, 0.9);
   } else {
-    if (Math.random() < (res.penetrated ? 0.24 : 0.1) * bleedMult())
+    if (Math.random() < (res.penetrated ? 0.11 : 0.02) * bleedMult())
       med.bleed = true;
     if (Math.random() < 0.12) med.pain = true;
   }
